@@ -81,6 +81,12 @@ Comments open the discussion page, where `[–]` collapses a comment and its
 replies, **hide child comments** folds just the replies, and **permalink**
 opens a single comment thread.
 
+Links to Reddit inside comments and post text open in reddont: a link to a
+post or comment opens its discussion or comment thread, and a link to a
+community opens the community. A share link, such as
+`reddit.com/r/LocalLLaMA/s/ktsZE4emLw`, asks Reddit which post it shares and
+opens that post, or opens the share link on Reddit if Reddit doesn't say.
+
 Comments that Reddit collapses, such as those with a comment score below
 threshold, start collapsed with Reddit's reason beside the author, as on old
 reddit; `[+]` opens one. As on Reddit, a comment you open through its

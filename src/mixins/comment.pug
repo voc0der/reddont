@@ -221,7 +221,7 @@ mixin comment(com, isfirst, parent_id, next_id, prev_id, depth)
           +commentHead(data)
         div.comment-content
           div.comment-body
-            != convertInlineImageLinks(data.body_html)
+            != convertInlineImageLinks(localRedditLinks(data.body_html))
           +commentButtons(data, parent_id, next_id, prev_id)
           +commentActions(data, next_id, prev_id)
           if hasReplyData

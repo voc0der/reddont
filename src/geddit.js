@@ -584,6 +584,23 @@ class Geddit {
 				.catch((err) => null);
 		});
 	}
+
+	// A share link (/r/x/s/AbC123) doesn't name its post: www.reddit.com
+	// answers one, signed out, with a redirect to the post's permalink;
+	// old.reddit.com sends it to the login page (both seen 2026-11-30).
+	// Resolves to that permalink, or null.
+	async resolveShareLink(subreddit, shareId) {
+		const safeSubreddit = this.sanitizeSubredditPath(subreddit);
+		if (!safeSubreddit || safeSubreddit.includes("+") || !/^[A-Za-z0-9]{1,32}$/.test(shareId)) return null;
+		const url = this.buildRedditUrl(`/r/${encodeURIComponent(safeSubreddit)}/s/${shareId}`);
+		try {
+			const response = await this.request(url, { headers: this.headers, redirect: "manual" });
+			const location = response.headers.get("location");
+			if (response.status >= 300 && response.status < 400 && location) return location;
+			logger.warn("Reddit didn't resolve a share link", { host: url.hostname, status: response.status });
+		} catch {}
+		return null;
+	}
 }
 
 export { BROWSER_USER_AGENT, Geddit };
