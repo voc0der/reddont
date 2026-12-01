@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Links to Reddit inside comments and post text now open in reddont rather
+  than on reddit.com: links to posts and comments open the discussion or
+  comment thread, and links to communities open the community. Share links
+  (`/r/<community>/s/<id>`) open their post once Reddit says which post it
+  is, or the share link on Reddit if it doesn't
+
 ## [0.1.20] - 2026-11-27
 
 ### Changed

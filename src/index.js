@@ -26,6 +26,7 @@ const {
 	proxiedMediaUrl,
 	scheduleMediaCacheSweeps,
 } = require("./mediaProxy");
+const { localizeRedditLinks } = require("./utils/redditLinks");
 
 // CSRF protection is reddont's own double-submit token check, below (the
 // csrf_token cookie against the form's _csrf field or X-CSRF-Token).
@@ -33,6 +34,8 @@ const {
 const app = express();
 const { key: JWT_KEY, generated: jwtKeyGenerated } = resolveJwtKey();
 const httpBinding = process.env.HTTP_BINDING || "0.0.0.0";
+// Templates open links to Reddit in comments and posts here; see postUtils.pug.
+app.locals.localizeRedditLinks = localizeRedditLinks;
 
 function generateCsrfToken() {
 	return crypto.randomBytes(32).toString("hex");

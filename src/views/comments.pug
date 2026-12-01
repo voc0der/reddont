@@ -170,7 +170,7 @@ html
 
           if postMedia.selftext_html
             div.self-text
-              != convertInlineImageLinks(postMedia.selftext_html)
+              != convertInlineImageLinks(localRedditLinks(postMedia.selftext_html))
 
           div.m-post-actions.m-only
             +votePill(post.ups, `${fmtnum(post.ups)} votes`)

@@ -44,7 +44,20 @@ globalThis.fetch = async (input) => {
 			},
 		});
 	}
-	if (url.pathname === "/r/test/hot.json") return Response.json(listing([post("feed")]));
+	if (url.pathname === "/r/test/hot.json") {
+		const feed = post("feed");
+		feed.data.selftext_html =
+			"&lt;div class=\"md\"&gt;&lt;p&gt;&lt;a href=\"https://www.reddit.com/r/test/comments/abc123/title/def456/\"&gt;a comment&lt;/a&gt;&lt;/p&gt;&lt;/div&gt;";
+		return Response.json(listing([feed]));
+	}
+	// Share links: www.reddit.com redirects a known one to its post.
+	if (url.pathname === "/r/test/s/Shared1") {
+		return new Response(null, {
+			status: 301,
+			headers: { location: "https://www.reddit.com/r/test/comments/abc123/title/?share_id=x&utm_source=share" },
+		});
+	}
+	if (url.pathname === "/r/test/s/Gone1") return new Response("Not found", { status: 404 });
 	throw new Error(`Unexpected upstream request: ${url.pathname}`);
 };
 require("../index");

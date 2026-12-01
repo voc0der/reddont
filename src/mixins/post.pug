@@ -114,7 +114,7 @@ mixin post(p, currentUrl, rank)
                   span.sensitive-text-label
                     != contentIsOver18 ? 'Reveal NSFW text' : 'Reveal spoiler text'
               div.self-text.card(id=(contentIsSensitive ? `card_text_${p.id}` : false) hidden=contentIsSensitive)
-                != convertInlineImageLinks(selfTextHtml)
+                != convertInlineImageLinks(localRedditLinks(selfTextHtml))
           ul.flat-list.buttons.d-only
             if contentIsOver18
               li
@@ -190,7 +190,7 @@ mixin post(p, currentUrl, rank)
                 span.sensitive-text-label
                   != contentIsOver18 ? 'Reveal NSFW text' : 'Reveal spoiler text'
             div.self-post-content(id=(contentIsSensitive ? `preview_text_${p.id}` : false) hidden=contentIsSensitive)
-              != convertInlineImageLinks(selfTextHtml)
+              != convertInlineImageLinks(localRedditLinks(selfTextHtml))
         else
           div.image-viewer(style=mediaFrame || false)
             if query.view == "card" && (p.spoiler || (p.over_18 && !showNsfwThumbnails)) && isPostMedia(p)

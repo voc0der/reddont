@@ -147,6 +147,13 @@
     return result;
   }
 -
+  // Links to Reddit posts, comments, communities and share links in Reddit's
+  // HTML open in reddont. The app passes localizeRedditLinks
+  // (src/utils/redditLinks.js); without it the links stay as Reddit sent them.
+  function localRedditLinks(html) {
+    return typeof localizeRedditLinks === 'function' ? localizeRedditLinks(html) : html;
+  }
+-
   function decodePostVideoUrls(p) {
     p = getPostData(p);
     // Video URLs have querystring separators that are HTML-encoded, so replace them.

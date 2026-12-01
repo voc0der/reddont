@@ -19,6 +19,7 @@ const { validateInviteToken } = require("../invite");
 const logger = require("../logger");
 const oidc = require("../oidc");
 const { unescapeSelfText } = require("../utils/redditHtml");
+const { localRedditPath } = require("../utils/redditLinks");
 const { browserListing, isRecentFeed, parseFeedQuery } = require("../utils/redditListing");
 const {
 	parseSearchQuery,
@@ -457,6 +458,21 @@ router.get("/r/:subreddit", authenticateToken, async (req, res) => {
 		currentUrl: req.url,
 		...commonRenderOptions,
 	});
+});
+
+// GET /r/:subreddit/s/:shareId
+// A Reddit share link, as comments and posts link them (utils/redditLinks.js),
+// opens its post here once Reddit says which post it is, or on Reddit if not.
+router.get("/r/:subreddit/s/:shareId", authenticateToken, async (req, res) => {
+	const subreddit = sanitizeSingleSubreddit(req.params.subreddit);
+	const shareId = req.params.shareId;
+	if (!subreddit || !/^[A-Za-z0-9]{1,32}$/.test(shareId)) {
+		return res.status(400).send("Invalid share link");
+	}
+	const permalink = await G.resolveShareLink(subreddit, shareId);
+	const target = permalink ? localRedditPath(permalink) : null;
+	if (target?.startsWith("/comments/")) return res.redirect(target);
+	res.redirect(`https://www.reddit.com/r/${subreddit}/s/${shareId}`);
 });
 
 // API endpoint to fetch more posts for infinite scroll

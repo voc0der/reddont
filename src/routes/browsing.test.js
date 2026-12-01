@@ -152,6 +152,21 @@ describe("pages", () => {
 		expect(html).toContain('<div class="md"><p>Wrap code in &lt;code&gt; tags</p></div>');
 	});
 
+	test("links to Reddit in a post's text open in reddont", async () => {
+		const html = await (await get("/r/test")).text();
+		expect(html).toContain('<a href="/comments/abc123/comment/def456">a comment</a>');
+	});
+
+	test("share links open their post, or the share link on Reddit when unresolved", async () => {
+		const shared = await get("/r/test/s/Shared1");
+		expect(shared.status).toBe(302);
+		expect(shared.headers.get("location")).toBe("/comments/abc123");
+
+		const gone = await get("/r/test/s/Gone1");
+		expect(gone.status).toBe(302);
+		expect(gone.headers.get("location")).toBe("https://www.reddit.com/r/test/s/Gone1");
+	});
+
 	test("media pages show images and videos", async () => {
 		const image = await (await get("/media/https://i.redd.it/photo.JPG")).text();
 		expect(image).toContain('<img class="media-maximized" src="https://i.redd.it/photo.JPG"');
@@ -172,6 +187,8 @@ describe("pages", () => {
 			["/r/bad!name", "Invalid subreddit"],
 			["/comments/bad!id", "Invalid submission id"],
 			["/comments/post1/comment/bad!id", "Invalid comment thread identifiers"],
+			["/r/bad!name/s/Shared1", "Invalid share link"],
+			["/r/test/s/bad!id", "Invalid share link"],
 		]) {
 			const response = await get(route);
 			expect(response.status).toBe(400);
