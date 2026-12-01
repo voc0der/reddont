@@ -12,7 +12,7 @@ html
           | #{message}
       else
         div.register-message
-          | reddont is a read-only reddit client
+          | reddont is a self-hosted reddit client
       form(action=`${action}` method="post")
         input(type="hidden" name="_csrf" value=csrfToken)
         div.input-text

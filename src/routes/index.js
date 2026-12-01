@@ -33,6 +33,7 @@ const {
 } = require("../utils/redditComments");
 const {
 	describeRedditAuthPlan,
+	instanceReadOnly,
 	getRedditAuthHeaders,
 	getRedditAuthStatus,
 	getRedditOAuthStatus,
@@ -349,6 +350,8 @@ function decodeSidebar(about) {
 	}
 	return about;
 }
+
+router.use("/reddit", authenticateToken, require("./redditWrites"));
 
 // GET /
 router.get("/", authenticateToken, async (req, res) => {
@@ -890,6 +893,7 @@ router.get("/dashboard", authenticateToken, async (req, res) => {
 	}
 
 	res.render("dashboard", {
+		instanceReadOnly: instanceReadOnly(),
 		invites,
 		isAdmin,
 		users: isAdmin
@@ -1043,6 +1047,8 @@ router.post("/update-preferences", authenticateToken, async (req, res) => {
 			themePreference: themeValue,
 			highResThumbnails: highResThumbnailsValue,
 			showNsfwThumbnails: showNsfwThumbnailsValue,
+			// Older or instance-locked forms omit the field and keep the stored preference.
+			readOnly: instanceReadOnly() || req.body.readOnly === undefined ? null : Number(req.body.readOnly !== "0"),
 			enableSaving: enableSavingValue,
 			followRedditCollapse: followRedditCollapseValue,
 			shareRedditCookie: shareRedditCookieValue,
@@ -1060,7 +1066,7 @@ router.post("/update-preferences", authenticateToken, async (req, res) => {
 
 		const result = db
 			.query(
-				`UPDATE users SET infiniteScroll = $infiniteScroll, useClassicLayout = $useClassicLayout, themePreference = $themePreference, highResThumbnails = $highResThumbnails, showNsfwThumbnails = $showNsfwThumbnails, enableSaving = $enableSaving, followRedditCollapse = $followRedditCollapse, shareRedditCookie = $shareRedditCookie, shareRedditOAuth = $shareRedditOAuth, redditAuthPrimary = $redditAuthPrimary${redditAuthSql} WHERE id = $id`,
+				`UPDATE users SET infiniteScroll = $infiniteScroll, useClassicLayout = $useClassicLayout, themePreference = $themePreference, highResThumbnails = $highResThumbnails, showNsfwThumbnails = $showNsfwThumbnails, readOnly = COALESCE($readOnly, readOnly), enableSaving = $enableSaving, followRedditCollapse = $followRedditCollapse, shareRedditCookie = $shareRedditCookie, shareRedditOAuth = $shareRedditOAuth, redditAuthPrimary = $redditAuthPrimary${redditAuthSql} WHERE id = $id`,
 			)
 			.run(updateParams);
 

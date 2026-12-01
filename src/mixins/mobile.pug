@@ -1,4 +1,4 @@
-include icons
+include vote
 
 //- Building blocks of the reddit-style mobile layout. They render on every
 //- page but stay hidden (.m-only) until mobile.css applies.
@@ -26,13 +26,12 @@ mixin communityAvatar(sr, name, href)
     else
       span.m-community-fallback(style=`background-color:${communityColor(sr)}`) r/
 
-mixin votePill(score, label)
-  span.m-pill.m-vote.m-only(aria-label=label)
-    span.m-pill-icon
-      +icon("upvote")
-    span.m-vote-count #{fmtcount(score)}
-    span.m-pill-icon
-      +icon("downvote")
+mixin votePill(score, name, thing, comment)
+  - var hidden = comment ? thing.score_hidden : thing.hide_score
+  span(class=(comment ? 'm-comment-vote' : 'm-pill m-vote m-only') aria-label="Votes")
+    +voteArrow(thing, name, true, true)
+    span.m-vote-count(data-vote-score=(canWrite && !hidden ? name : false) data-score=(canWrite && !hidden ? score : false)) #{hidden ? '•' : fmtcount(score)}
+    +voteArrow(thing, name, false, true)
 
 mixin sharePill(url, title)
   button.m-pill.m-share.m-only(type="button" onclick="sharePost(this)" data-url=url data-title=title aria-label="Share")

@@ -152,6 +152,57 @@ class Geddit {
 		return token ? this.getFetchOptions({ authHeaders: { authorization: `Bearer ${token}` } }) : null;
 	}
 
+	// A mutation is sent once. Even a timeout or a bad response can follow a
+	// successful submission, so neither redirects nor the read retry path apply.
+	async write(action, fields, credential) {
+		const headers = this.getRequestHeaders({ authHeaders: credential });
+		if (!headers.Cookie && !headers.Authorization) {
+			return { error: "Save your own Reddit credential in Preferences.", status: 403 };
+		}
+		const host = this.getRequestHost({ headers });
+		const options = { headers, redirect: "manual", signal: AbortSignal.timeout(15000) };
+		const unconfirmed = { error: "Reddit did not confirm the action. Check Reddit before trying again.", status: 502 };
+		try {
+			if (headers.Cookie) {
+				const me = await this.request(new URL("/api/me.json", host), options);
+				const modhash = me.ok && (await me.json())?.data?.modhash;
+				if (!modhash || !this.isSafeHeaderValue(modhash)) {
+					return { error: "Reddit did not accept your session cookie. Update it in Preferences.", status: 403 };
+				}
+				headers["X-Modhash"] = modhash;
+			}
+			const response = await this.request(new URL(`/api/${action}`, host), {
+				...options,
+				method: "POST",
+				body: new URLSearchParams({ ...fields, api_type: "json", raw_json: "1" }),
+			});
+			if (response.status === 401 || response.status === 403) {
+				return { error: "Reddit denied this action. Check your credential and permissions.", status: 403 };
+			}
+			if (response.status === 429) return { error: "Reddit is rate limiting this account. Try again later.", status: 429 };
+			if (!response.ok) return unconfirmed;
+			if (action === "vote" && response.status === 204) return {};
+			const result = await response.json();
+			if (result?.json?.errors?.length) {
+				const [code] = result.json.errors[0];
+				return {
+					error: /^[A-Z_]{1,60}$/.test(code) ? `Reddit declined the action (${code}).` : "Reddit declined the action.",
+					status: 422,
+				};
+			}
+			if (action === "vote") {
+				return result && !Array.isArray(result) && typeof result === "object" &&
+					(!Object.keys(result).length || (Array.isArray(result.json?.errors) && !result.json.errors.length))
+					? {} : unconfirmed;
+			}
+			const data = result?.json?.data;
+			const id = action === "submit" ? data?.id : data?.things?.[0]?.data?.id;
+			return typeof id === "string" && /^[a-z0-9]{1,20}$/.test(id) ? { id } : unconfirmed;
+		} catch {
+			return unconfirmed;
+		}
+	}
+
 	// Makes a request the way requestOptions names, then, while it fails,
 	// each requestOptions.fallback in turn. `isComplete` says whether a
 	// result is worth keeping without asking the fallback; when none is, the

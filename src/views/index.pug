@@ -317,10 +317,15 @@ html
               }
               if (!saved || saved.url !== feedUrl || !Array.isArray(saved.chunks) || !saved.chunks.length) return;
               // Reject snapshots from before the community fallback policy.
-              if (saved.version !== 2) return;
+              if (saved.version !== 2 || Boolean(saved.canWrite) !== #{canWrite ? 'true' : 'false'}) return;
               if (saved.expiresAt !== null && (!Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now())) return;
               chunks = saved.chunks;
               postsContainer.innerHTML = chunks.join('');
+              // The saved pages show votes as they were when each page loaded.
+              // votes.js, which loads with defer, puts back votes cast since.
+              if (saved.canWrite) {
+                document.addEventListener('DOMContentLoaded', () => applyRememberedRedditVotes(postsContainer), { once: true });
+              }
               if (saved.style) postsContainer.setAttribute('style', saved.style);
               afterCursor = saved.after || null;
               expiresAt = saved.expiresAt;
@@ -343,6 +348,7 @@ html
               while (anchor < posts.length - 1 && posts[anchor].getBoundingClientRect().top < 0) anchor++;
               const state = JSON.stringify({
                 version: 2,
+                canWrite: #{canWrite ? 'true' : 'false'},
                 url: feedUrl,
                 chunks,
                 style: postsContainer.getAttribute('style'),

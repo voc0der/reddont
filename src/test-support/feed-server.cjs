@@ -6,7 +6,7 @@ if (!dataDir || !fs.existsSync(path.join(dataDir, ".feed-test")) || fs.existsSyn
 	throw new Error("Feed tests require a marked, empty temporary data directory");
 }
 const { db } = require("../db");
-db.query("INSERT INTO users (username, infiniteScroll, redditAuthHeaders) VALUES (?, 1, ?)")
+db.query("INSERT INTO users (username, infiniteScroll, readOnly, redditAuthHeaders) VALUES (?, 1, 0, ?)")
 	.run("reader_scroll", JSON.stringify({ authorization: "Bearer feed-test" }));
 
 const POST_COUNT = 100;
@@ -41,6 +41,7 @@ globalThis.fetch = async (input) => {
 		const children = source.slice(start, start + limit);
 		return Response.json({ kind: "Listing", data: { after: start + children.length < source.length ? children.at(-1).data.name : null, children } });
 	}
+	if (url.pathname === "/api/vote") return Response.json({});
 	if (url.pathname.startsWith("/comments/")) {
 		const id = url.pathname.match(/^\/comments\/([a-z0-9]+)/)[1];
 		return Response.json([{ data: { children: [post(Number(id.slice(1)))] } }, { data: { children: [] } }]);

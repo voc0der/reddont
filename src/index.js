@@ -214,6 +214,8 @@ async function bootstrap() {
 	// group of about 6,000 of Reddit's 13-character IDs passes the default
 	// 100 KB limit, so this route accepts more (about 130,000 IDs).
 	app.use("/comments/:id/more", express.urlencoded({ extended: true, limit: "2mb" }));
+	// Form encoding can use nine bytes per character in a 40,000-character text post.
+	app.use("/reddit/submit", express.urlencoded({ extended: false, limit: "384kb" }));
 	app.use(express.urlencoded({ extended: true }));
 	app.use(express.static(path.join(__dirname, "public")));
 	app.use(express.static(path.join(__dirname, "assets")));

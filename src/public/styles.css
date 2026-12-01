@@ -757,6 +757,8 @@ form input[type="submit"]:hover {
 
 .dashboard-fieldset {
   width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   box-sizing: border-box;
   margin-top: 20px;
   padding: 12px;
@@ -1972,8 +1974,48 @@ button {
   }
 }
 
+.reddit-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reddit-composer :is(input[type="text"], textarea) {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.reddit-composer .post-kind label {
+  margin-right: 1em;
+}
+
+.reddit-composer .link-field,
+.reddit-composer:has(input[value="link"]:checked) .text-field {
+  display: none;
+}
+
+.reddit-composer:has(input[value="link"]:checked) .link-field {
+  display: block;
+}
+
 /* Pieces of the mobile layout; mobile.css reveals them. */
 .m-only {
   display: none;
 }
+}
+
+/* Vote buttons use each layout's arrow artwork with a shared pressed state. */
+button.reddit-vote {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.reddit-vote[aria-pressed="true"] {
+  background-color: var(--bg-color-muted);
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  border-radius: 3px;
 }

@@ -1,40 +1,40 @@
 {
   "metric": "JavaScript line coverage",
-  "covered": 2686,
-  "total": 2730,
+  "covered": 2868,
+  "total": 2915,
   "percent": 98.39,
-  "bunVersion": "1.4.4",
+  "bunVersion": "1.4.3",
   "tests": {
-    "passed": 496,
+    "passed": 513,
     "skipped": 0,
     "failed": 0
   },
-  "processes": 23,
-  "sourceSha256": "6c4f3b8e9ee542648e6a1fe762623f35c6fe1a8694fcf1b2b9c8447eaa843691",
+  "processes": 26,
+  "sourceSha256": "b57095c373ee4c8761d3ea7273b3e1145f3658e3eea4c22aae8e4482eb603d37",
   "files": {
     "src/apiAuth.js": {
       "covered": 118,
       "total": 118
     },
     "src/auth.js": {
-      "covered": 135,
-      "total": 138
+      "covered": 138,
+      "total": 141
     },
     "src/cookieNames.js": {
       "covered": 3,
       "total": 3
     },
     "src/db.js": {
-      "covered": 62,
-      "total": 63
+      "covered": 64,
+      "total": 65
     },
     "src/geddit.js": {
-      "covered": 248,
-      "total": 248
+      "covered": 284,
+      "total": 286
     },
     "src/index.js": {
-      "covered": 146,
-      "total": 149
+      "covered": 149,
+      "total": 152
     },
     "src/invite.js": {
       "covered": 18,
@@ -72,9 +72,13 @@
       "covered": 87,
       "total": 87
     },
+    "src/public/votes.js": {
+      "covered": 50,
+      "total": 50
+    },
     "src/redditAuth.js": {
-      "covered": 193,
-      "total": 193
+      "covered": 199,
+      "total": 199
     },
     "src/redditOAuth.js": {
       "covered": 44,
@@ -85,8 +89,12 @@
       "total": 160
     },
     "src/routes/index.js": {
-      "covered": 658,
-      "total": 669
+      "covered": 669,
+      "total": 680
+    },
+    "src/routes/redditWrites.js": {
+      "covered": 49,
+      "total": 49
     },
     "src/utils/pageMessages.js": {
       "covered": 7,
@@ -103,6 +111,10 @@
     "src/utils/redditHtml.js": {
       "covered": 8,
       "total": 8
+    },
+    "src/utils/redditLinks.js": {
+      "covered": 22,
+      "total": 23
     },
     "src/utils/redditListing.js": {
       "covered": 59,

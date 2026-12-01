@@ -40,7 +40,7 @@ mixin post(p, currentUrl, rank)
     div.post-container(class=`${query.view} ${p.stickied?"sticky":""}`)
       if rank
         span.rank.d-only #{rank}
-      +midcol(p.score === undefined ? p.ups : p.score, p.hide_score)
+      +midcol(p.score === undefined ? p.ups : p.score, p.hide_score, p, saveName)
       div.post-info
         div.post-text(class=`${query.view}`)
           div.m-post-meta.m-only
@@ -135,7 +135,7 @@ mixin post(p, currentUrl, rank)
               li
                 span.gilded-stamp(title=`gilded ${p.gilded} ${fmttxt(p.gilded, 'time')}`) ★#{p.gilded > 1 ? p.gilded : ''}
           div.post-actions
-            +votePill(p.ups, `${fmtnum(p.ups)} votes`)
+            +votePill(p.ups, saveName, p)
             a.action-chip(href=commentsHref aria-label=`${fmtnum(p.num_comments)} comments`)
               span.m-pill-icon.m-only
                 +icon("comment")

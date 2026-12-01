@@ -1,6 +1,6 @@
 [project]
 site_name = "reddont"
-site_description = "A self-hosted, read-only Reddit client. Installation, browsing, SSO, and API documentation."
+site_description = "A self-hosted Reddit client with read-only defaults. Installation, browsing, SSO, and API documentation."
 site_url = "https://voc0der.github.io/reddont/"
 repo_url = "https://github.com/voc0der/reddont"
 repo_name = "voc0der/reddont"

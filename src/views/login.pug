@@ -11,7 +11,7 @@ html
           | #{message}
       else
         div.register-message
-          | reddont is a read-only reddit client
+          | reddont is a self-hosted reddit client
 
       if oidcEnabled
         - var ssoUrl = redirect ? `/auth/oidc/login?redirect=${encodeURIComponent(redirect)}` : '/auth/oidc/login'

@@ -42,7 +42,7 @@ mixin infoContainer(data)
   - var children = countReplies(data)
   - var reason = collapsedReason(data)
   - var role = data.distinguished == "moderator" ? 'moderator' : data.distinguished == "admin" ? 'admin' : ''
-  +midcol()
+  +midcol(undefined, false, data, `t1_${data.id}`)
   div.comment-info-container
     p.tagline
       span.expand(aria-hidden="true")
@@ -67,7 +67,7 @@ mixin infoContainer(data)
       if data.score_hidden
         span.score.score-hidden [score hidden]
       else
-        span.score #{data.score === undefined ? data.ups : data.score} #{fmttxt(data.score === undefined ? data.ups : data.score, 'point')}
+        span.score(data-vote-score=(canWrite ? `t1_${data.id}` : false) data-score=(canWrite ? (data.score === undefined ? data.ups : data.score) : false)) #{data.score === undefined ? data.ups : data.score} #{fmttxt(data.score === undefined ? data.ups : data.score, 'point')}
       time(datetime=isoTime(data.created) title=utcTime(data.created)) #{timeAgoLong(data.created)}
       if data.edited !== false && data.edited
         span.edited-timestamp(title=utcTime(data.edited)) * (last edited #{timeAgoLong(data.edited)})
@@ -86,7 +86,7 @@ mixin infoContainer(data)
     return { on: on, name: name, saved: on && typeof isSaved === 'function' && isSaved(name) };
   }
 
-mixin commentButtons(data, postId, next_id, prev_id)
+mixin commentButtons(data, postId, next_id, prev_id, replyHref)
   - var deleted = data.collapsed_reason_code == "DELETED" || data.author == "[deleted]"
   - var parentComment = typeof data.parent_id === 'string' && data.parent_id.startsWith('t1_') ? data.parent_id.slice(3) : ''
   - var saving = commentSaving(data)
@@ -98,6 +98,9 @@ mixin commentButtons(data, postId, next_id, prev_id)
     if saving.on
       li
         +saveButton(saving.name, saving.saved)
+    if replyHref
+      li
+        a(href=replyHref) reply
     if parentComment
       li
         a(href=`#${parentComment}`) parent
@@ -146,19 +149,14 @@ mixin commentHead(data)
         span.m-meta-sep(aria-hidden="true") •
         | #{reason}
 
-mixin commentActions(data, next_id, prev_id)
+mixin commentActions(data, next_id, prev_id, replyHref)
   - var deleted = data.collapsed_reason_code == "DELETED" || data.author == "[deleted]"
   div.m-comment-actions.m-only
     if hasLoadedReplies(data)
       button.m-collapse(type="button" onclick="this.closest('details').open = false" aria-label="Collapse thread")
         +icon("minus-circle")
-    span.m-comment-vote(aria-label=`${fmtnum(data.ups)} votes`)
-      span.m-pill-icon
-        +icon("upvote")
-      span.m-vote-count #{fmtcount(data.ups)}
-      span.m-pill-icon
-        +icon("downvote")
-    a.m-comment-reply(href=`https://www.reddit.com${data.permalink}`)
+    +votePill(data.ups, `t1_${data.id}`, data, true)
+    a.m-comment-reply(href=(replyHref || `https://www.reddit.com${data.permalink}`))
       span.m-pill-icon
         +icon("comment")
       span Reply
@@ -222,8 +220,11 @@ mixin comment(com, isfirst, parent_id, next_id, prev_id, depth)
         div.comment-content
           div.comment-body
             != convertInlineImageLinks(localRedditLinks(data.body_html))
-          +commentButtons(data, parent_id, next_id, prev_id)
-          +commentActions(data, next_id, prev_id)
+          - var deleted = data.collapsed_reason_code === "DELETED" || data.author === "[deleted]"
+          - var threadLocked = typeof post !== 'undefined' && post && (post.locked || post.archived)
+          - var replyHref = canWrite && !data.archived && !data.locked && !threadLocked && !deleted ? `/reddit/reply/${parent_id}/${data.id}` : ''
+          +commentButtons(data, parent_id, next_id, prev_id, replyHref)
+          +commentActions(data, next_id, prev_id, replyHref)
           if hasReplyData
             div.replies
               - var total = data.replies.data.children.length

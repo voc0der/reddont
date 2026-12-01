@@ -19,6 +19,18 @@ html
         form(action="/update-preferences" method="POST" autocomplete="off")
           input(type="hidden" name="_csrf" value=csrfToken)
           div
+            if !instanceReadOnly
+              input(type="hidden" name="readOnly" value="0")
+            label(for="pref-read-only")
+              input#pref-read-only(type="checkbox" name="readOnly" value="1" checked=(instanceReadOnly || user.readOnly !== 0) disabled=instanceReadOnly aria-describedby="pref-read-only-help")
+              | &nbsp;Read-only
+            p#pref-read-only-help.dashboard-help
+              if instanceReadOnly
+                | The administrator has locked this instance to read-only.
+              else
+                | Uncheck to post, vote, and reply using your own Reddit session cookie or bearer token.
+
+          div(style="margin-top: 15px;")
             label(for="pref-infinite-scroll")
               input(type="checkbox" id="pref-infinite-scroll" name="infiniteScroll" value="1" checked=(user.infiniteScroll === 1))
               | &nbsp;Enable Never Ending Reddit (infinite scroll)
@@ -110,7 +122,7 @@ html
               option(value="cookie" selected=(redditAuthPrimary === 'cookie')) Cookie or bearer token
               option(value="oauth" selected=(redditAuthPrimary === 'oauth')) OAuth app
             p#reddit-auth-primary-help.dashboard-help
-              | With both saved, reddont uses this one first and the other when Reddit refuses it. Users who fall back to what you share get the same order.
+              | For reading, reddont tries these methods in order. Writes always use your own session cookie or bearer token.
 
           button(type="submit" style="margin-top: 20px;") Save Preferences
 

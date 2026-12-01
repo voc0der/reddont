@@ -1,0 +1,150 @@
+const { afterAll, beforeAll, beforeEach, expect, test } = require("bun:test");
+const { Database } = require("bun:sqlite");
+const path = require("node:path");
+const jwt = require("jsonwebtoken");
+const { startServer } = require("../test-support/server.cjs");
+
+const secret = "isolated-write-action-test-secret";
+const csrf = "isolated-write-action-test-csrf-cookie";
+const realFetch = globalThis.fetch;
+const session = `auth_token=${jwt.sign({ id: 2 }, secret)}; csrf_token=${csrf}`;
+const vote = ["/reddit/vote", { id: "t3_post1", dir: "1" }];
+const submit = ["/reddit/submit", { kind: "self", sr: "test", title: "A post", text: "First line\nSecond line" }];
+const reply = ["/reddit/reply/post1/c1", { text: "A reply" }];
+const actions = [vote, submit, reply];
+let server, db;
+
+function start(env) {
+	return startServer("reddit-auth-server.cjs", "reddit-auth-test", {
+		JWT_SECRET_KEY: secret, USE_REDDIT_OAUTH: "true", REDDIT_APP_ID: "instance-app-1", ...env,
+	});
+}
+beforeAll(async () => {
+	server = await start();
+	db = new Database(path.join(server.dataDir, "reddont.db"));
+	db.query("UPDATE users SET redditAuthHeaders = ?, shareRedditCookie = 1 WHERE id = 1")
+		.run(JSON.stringify({ cookie: "reddit_session=donor" }));
+});
+beforeEach(() => {
+	db.query("UPDATE users SET readOnly = 1, redditAuthHeaders = NULL, redditOAuthAppId = NULL WHERE id = 2").run();
+});
+afterAll(async () => { db?.close(); await server?.stop(); });
+
+function request(route, fields, target = server, cookie = session) {
+	const body = fields && new URLSearchParams(fields);
+	if (body && !body.has("_csrf")) body.set("_csrf", csrf);
+	return realFetch(target.baseUrl + route, { headers: { Cookie: cookie }, method: body ? "POST" : "GET", body, redirect: "manual" });
+}
+function credential(value) {
+	db.query("UPDATE users SET redditAuthHeaders = ? WHERE id = 2").run(JSON.stringify(value));
+}
+function writeRequests() {
+	return server.requests().filter(({ path }) => path !== "/api/v1/access_token");
+}
+
+test("Read-only starts checked and old preference forms preserve it. Rechecking disables all actions immediately", async () => {
+	expect(db.query("INSERT INTO users (username) VALUES ('new-writer') RETURNING readOnly").get().readOnly).toBe(1);
+	credential({ authorization: "Bearer mine" });
+	expect(await (await request("/dashboard")).text()).toMatch(/id="pref-read-only"[^>]*checked/);
+	await request("/update-preferences", { themePreference: "light" });
+	const readOnly = await (await request("/comments/post1")).text();
+	expect(readOnly).not.toContain("data-vote-id=");
+	expect(readOnly).not.toContain('href="/reddit/');
+	const count = writeRequests().length;
+	for (const action of actions) expect((await request(...action)).status).toBe(403);
+	expect(writeRequests()).toHaveLength(count);
+
+	await request("/update-preferences", { readOnly: "0" });
+	const page = await (await request("/comments/post1")).text();
+	expect(page).toContain('href="/reddit/submit?sr=test"');
+	expect(page).toContain('href="/reddit/reply/post1/c1"');
+	for (const id of ["t3_post1", "t1_c1"]) expect(page).toContain(`data-vote-id="${id}"`);
+	await request("/update-preferences", [["readOnly", "0"], ["readOnly", "1"]]);
+	for (const action of actions) expect((await request(...action)).status).toBe(403);
+});
+
+test("shared credentials, app-only access, missing sessions, and invalid CSRF cannot write", async () => {
+	await request("/update-preferences", { readOnly: "0" });
+	const count = writeRequests().length;
+	for (const action of actions) expect((await request(...action)).status).toBe(403);
+	db.query("UPDATE users SET redditOAuthAppId = 'personal-app' WHERE id = 2").run();
+	credential({ cookie: "tracking=123" });
+	for (const action of actions) expect((await request(...action)).status).toBe(403);
+	for (const [route, fields] of actions) expect((await request(route, fields, server, `csrf_token=${csrf}`)).status).toBe(302);
+	credential({ authorization: "Bearer mine" });
+	for (const [route, fields] of actions) expect((await request(route, { ...fields, _csrf: "mismatch" })).status).toBe(403);
+	expect(writeRequests()).toHaveLength(count);
+});
+
+test("text posts, links, comment replies and votes use only the owner's credential even with an app set first", async () => {
+	await request("/update-preferences", { readOnly: "0", redditAuthPrimary: "oauth" });
+	db.query("UPDATE users SET redditOAuthAppId = 'personal-app' WHERE id = 2").run();
+	const link = { kind: "link", sr: "r/test", title: "Link", url: "https://example.org/" };
+	for (const headers of [{ authorization: "Bearer mine" }, { cookie: "reddit_session=mine", authorization: "Bearer other" }]) {
+		credential(headers);
+		const count = server.requests().length;
+		for (const [route, fields, location] of [[...submit, "/comments/newpost"], [submit[0], link, "/comments/newpost"], [...reply, "/comments/post1/comment/newreply"]]) {
+			const result = await request(route, fields);
+			expect(result.status).toBe(303);
+			expect(result.headers.get("location")).toBe(location);
+		}
+		for (const dir of ["1", "-1", "0"]) expect((await request(vote[0], { id: "t1_c1", dir })).status).toBe(204);
+		const calls = server.requests().slice(count);
+		const writes = calls.filter((call) => call.method === "POST");
+		expect(writes.map((call) => call.path)).toEqual(["/api/submit", "/api/submit", "/api/comment", "/api/vote", "/api/vote", "/api/vote"]);
+		expect(writes[0].body).toEqual({ ...submit[1], api_type: "json", raw_json: "1" });
+		expect(writes[1].body).toEqual({ ...link, sr: "test", api_type: "json", raw_json: "1" });
+		expect(writes[2].body).toMatchObject({ thing_id: "t1_c1", text: reply[1].text });
+		expect(writes.slice(3).map(({ body }) => [body.id, body.dir])).toEqual(["1", "-1", "0"].map(dir => ["t1_c1", dir]));
+		expect(calls).toHaveLength(headers.cookie ? 12 : 6);
+		for (const call of calls) {
+			expect(call.redirect).toBe("manual");
+			expect(call.host).toBe(headers.cookie ? "old.reddit.com" : "oauth.reddit.com");
+			expect(call.headers.Cookie).toBe(headers.cookie);
+			expect(call.headers.Authorization).toBe(headers.cookie ? undefined : "Bearer mine");
+			if (headers.cookie && call.method === "POST") expect(call.headers["X-Modhash"]).toBe("fixture-modhash");
+		}
+	}
+});
+
+test("invalid input never reaches Reddit, failed submissions retain drafts and are never retried", async () => {
+	await request("/update-preferences", { readOnly: "0" });
+	credential({ authorization: "Bearer mine" });
+	let count = server.requests().length;
+	for (const [route, fields] of [
+		[vote[0], { id: "t2_user", dir: "1" }], [vote[0], { id: "t1_valid", dir: "2" }],
+		[submit[0], { ...submit[1], sr: "one+two" }], [submit[0], { ...submit[1], title: "  " }],
+		[submit[0], { ...submit[1], kind: "link", url: "ftp://example.org" }], [submit[0], { ...submit[1], kind: "video" }],
+		[reply[0], { text: "   " }], ["/reddit/reply/post1/t3_wrong", reply[1]],
+	]) expect((await request(route, fields)).status).toBe(400);
+	expect(server.requests()).toHaveLength(count);
+
+	for (const [token, status] of [["expired", 403], ["redirect", 502], ["limited", 422], ["unavailable", 502], ["unexpected", 502]]) {
+		credential({ authorization: `Bearer ${token}` });
+		for (const [route, fields] of actions) {
+			const response = await request(route, fields);
+			expect(response.status).toBe(status);
+			if (fields.text) expect(await response.text()).toContain(fields.text);
+			expect(server.requests()).toHaveLength(++count);
+		}
+	}
+	credential({ cookie: "reddit_session=expired" });
+	expect((await request(...submit)).status).toBe(403);
+	expect(server.requests().slice(count).map(call => call.path)).toEqual(["/api/me.json"]);
+});
+
+test("an operator can enforce Read-only even for previously opted-in accounts", async () => {
+	const locked = await start({ REDDONT_READ_ONLY: "true" });
+	const lockedDb = new Database(path.join(locked.dataDir, "reddont.db"));
+	try {
+		lockedDb.query("UPDATE users SET readOnly = 0, redditAuthHeaders = ? WHERE id = 2").run(JSON.stringify({ authorization: "Bearer mine" }));
+		const html = await (await request("/dashboard", undefined, locked)).text();
+		expect(html).toMatch(/id="pref-read-only"[^>]*checked[^>]*disabled/);
+		await request("/update-preferences", { readOnly: "0" }, locked);
+		for (const [route, fields] of actions) expect((await request(route, fields, locked)).status).toBe(403);
+		expect(locked.requests().filter(call => call.path !== "/api/v1/access_token")).toEqual([]);
+	} finally {
+		lockedDb.close();
+		await locked.stop();
+	}
+});

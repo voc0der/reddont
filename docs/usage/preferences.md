@@ -7,6 +7,7 @@ so other people on the same instance can use different settings.
 
 | Setting | Default | Effect |
 | --- | --- | --- |
+| Read-only | On | Uncheck to create posts, vote, and reply with your own saved Reddit credential. An administrator can lock this setting on for the instance. |
 | Never Ending Reddit | Off | Load more feed posts and comments as you scroll. |
 | High Resolution Thumbnails | On | Request higher-quality preview images and video thumbnails. |
 | Don't hide thumbnails for 18+ content | Off | Reveal adult-content thumbnails by default. |
@@ -40,6 +41,11 @@ expires, feeds fail again; repeat these steps.
 **Credential Type** also accepts a full `Cookie:` header or a bearer token.
 Saving with the field empty keeps the stored credential; **Clear saved Reddit
 credential** removes it.
+
+Writes use the session cookie or bearer token saved on your reddont account.
+A bearer token needs Reddit's `submit` scope for posts and replies and `vote`
+for votes. Shared credentials and app-only tokens are available for reading only.
+See [posting, voting, and replying](browsing.md#post-vote-and-reply).
 
 ### Reddit OAuth app
 

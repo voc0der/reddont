@@ -25,6 +25,7 @@ See [browsing and subscriptions](usage/browsing.md).
 - High-resolution thumbnails that can be disabled to reduce bandwidth.
 - Installable Progressive Web App with an offline fallback page.
 - Per-user Reddit cookie or bearer-token settings for upstream requests.
+- Read-only by default, with optional [posting, voting, and replies](usage/browsing.md#post-vote-and-reply) using your own Reddit account.
 
 See [preferences and credentials](usage/preferences.md) and
 [installing the app](usage/pwa.md).
@@ -53,8 +54,8 @@ See the [API reference](reference/api.md).
 
 ## Boundaries
 
-reddont does not post, vote, or comment on Reddit. Subscriptions and saves
-are stored locally and do not synchronize with a Reddit account. It also depends on
+Subscriptions and saves are stored locally and do not synchronize with a
+Reddit account. Browsing and writing depend on
 Reddit being reachable: upstream restrictions, expired credentials, and
 rate limits can interrupt feeds or media.
 

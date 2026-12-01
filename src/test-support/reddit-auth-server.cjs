@@ -19,16 +19,34 @@ const post = {
 		url: "https://www.reddit.com/r/test/comments/post1/discussion/",
 	},
 };
+const comment = { kind: "t1", data: {
+	id: "c1", parent_id: "t3_post1", author: "reader", body_html: "&lt;p&gt;Fixture comment&lt;/p&gt;",
+	permalink: "/r/test/comments/post1/discussion/c1/", ups: 3, score: 3, likes: false,
+} };
 globalThis.fetch = async (input, options) => {
 	const url = new URL(input);
 	const headers = options?.headers || {};
-	fs.appendFileSync(path.join(dataDir, "requests.jsonl"), `${JSON.stringify({ host: url.hostname, path: url.pathname, headers })}\n`);
+	const body = options.body instanceof URLSearchParams ? Object.fromEntries(options.body) : undefined;
+	fs.appendFileSync(path.join(dataDir, "requests.jsonl"), `${JSON.stringify({ host: url.hostname, path: url.pathname, headers, body, method: options.method, redirect: options.redirect })}\n`);
 	// OAuth apps get a token named after them; apps ending in "-refused" don't.
 	if (url.pathname === "/api/v1/access_token") {
 		const app = atob(String(headers.Authorization).replace(/^Basic /, "")).replace(/:$/, "");
 		return app.endsWith("-refused")
 			? Response.json({ message: "Unauthorized", error: 401 }, { status: 401 })
 			: Response.json({ access_token: `token-for-${app}`, token_type: "bearer", expires_in: 86400, scope: "*" });
+	}
+	if (url.pathname === "/api/me.json") {
+		return Response.json({ data: { modhash: headers.Cookie === "reddit_session=expired" ? "" : "fixture-modhash" } });
+	}
+	if (["/api/submit", "/api/vote", "/api/comment"].includes(url.pathname)) {
+		if (headers.Authorization === "Bearer expired") return new Response(null, { status: 401 });
+		if (headers.Authorization === "Bearer redirect") return Response.redirect("https://www.reddit.com/login", 307);
+		if (headers.Authorization === "Bearer limited") return Response.json({ json: { errors: [["RATELIMIT", "Try later", ""]] } });
+		if (headers.Authorization === "Bearer unavailable") return new Response("Unavailable", { status: 503 });
+		if (headers.Authorization === "Bearer unexpected") return Response.json({ message: "unexpected" });
+		if (url.pathname === "/api/vote") return Response.json({});
+		const data = url.pathname === "/api/submit" ? { id: "newpost" } : { things: [{ data: { id: "newreply" } }] };
+		return Response.json({ json: { errors: [], data } });
 	}
 	// Cookie feeds and searches read old reddit's page, then load its posts
 	// from /api/info.api. oauth.reddit.com serves JSON without an extension.
@@ -48,7 +66,7 @@ globalThis.fetch = async (input, options) => {
 	if (url.searchParams.has("after")) return new Response("Blocked", { status: 403 });
 	if (/^\/subreddits\/search(\.json)?$/.test(url.pathname)) return listing([]);
 	if (/\/about(\.json)?$/.test(url.pathname)) return Response.json({ data: { display_name: "test", subscribers: 42 } });
-	if (url.pathname.startsWith("/comments/")) return Response.json([{ data: { children: [post] } }, { data: { children: [] } }]);
+	if (url.pathname.startsWith("/comments/")) return Response.json([{ data: { children: [post] } }, { data: { children: [comment] } }]);
 	return listing([post]);
 };
 require("../index");

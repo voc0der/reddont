@@ -37,3 +37,18 @@ describe("data directory", () => {
 		}
 	}, 15000);
 });
+
+test("existing accounts are read-only after upgrading", () => {
+	const { Database } = require("bun:sqlite");
+	const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-upgrade-"));
+	const db = new Database(path.join(dataDir, "reddont.db"));
+	try {
+		db.run("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT)");
+		db.run("INSERT INTO users (username) VALUES ('existing')");
+		openDatabase({ REDDONT_DATA_DIR: dataDir });
+		expect(db.query("SELECT readOnly FROM users WHERE username = 'existing'").get().readOnly).toBe(1);
+	} finally {
+		db.close();
+		fs.rmSync(dataDir, { recursive: true, force: true });
+	}
+});

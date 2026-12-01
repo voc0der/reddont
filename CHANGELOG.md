@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A **Read-only** preference, checked by default for new and existing
+  accounts (#138). Unchecking it lets you create text and link posts, vote on
+  posts and comments, and reply to comments, always as the Reddit account
+  whose session cookie or bearer token you saved; shared credentials and
+  app-only tokens are only ever used for reading. `REDDONT_READ_ONLY=true`
+  keeps every account read-only
+
 ### Changed
 
 - Links to Reddit inside comments and post text now open in reddont rather

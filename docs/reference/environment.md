@@ -1,9 +1,8 @@
 # Environment variables
 
 Set these on the application process or under Compose's `environment:`.
-Recreate a container after changing its environment. Values below describe
-reddont 0.1.20; omit optional settings when unused instead of filling every
-entry with an empty value.
+Recreate a container after changing its environment. Omit optional settings
+when unused.
 
 ## Server and storage
 
@@ -82,6 +81,10 @@ and [reverse proxies](../deployment/reverse-proxy.md).
 See [API and feeds](api.md).
 
 ## Reddit
+
+`REDDONT_READ_ONLY`
+:   Set to `true` or `1` to enforce read-only Reddit access for every account.
+    When unset, each user starts in Read-only and can turn it off in Preferences.
 
 `USE_REDDIT_OAUTH`
 :   `true` or `1` turns on the Reddit OAuth app that `REDDIT_APP_ID` names,

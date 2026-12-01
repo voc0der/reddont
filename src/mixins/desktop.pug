@@ -1,4 +1,4 @@
-include icons
+include vote
 include search
 
 //- Building blocks of the old reddit desktop layout. They render on every
@@ -23,13 +23,12 @@ mixin linkFlair(p)
     - var flairTone = !flairColor ? 'is-plain' : (p.link_flair_text_color === 'light' ? 'is-light' : 'is-dark')
     span.linkflairlabel.d-only(class=flairTone title=flairText style=(flairColor ? `--flair-color:${flairColor}` : false)) #{flairText}
 
-//- The vote column. reddont is read-only, so the arrows are decoration.
-mixin midcol(score, hidden)
-  div.midcol.d-only(aria-hidden="true")
-    span.arrow.up
+mixin midcol(score, hidden, thing, name)
+  div.midcol.d-only(aria-hidden=(canWrite && thing && !thing.archived ? false : "true"))
+    +voteArrow(thing, name, true, false)
     if score !== undefined
-      span.score #{hidden ? '•' : fmtscore(score)}
-    span.arrow.down
+      span.score(data-vote-score=(canWrite && !hidden ? name : false) data-score=(canWrite && !hidden ? score : false)) #{hidden ? '•' : fmtscore(score)}
+    +voteArrow(thing, name, false, false)
 
 //- old reddit's sidebar search. Its options open while the box has focus;
 //- on a community's pages the search starts limited to that subreddit.
