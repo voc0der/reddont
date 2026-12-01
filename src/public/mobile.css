@@ -1894,9 +1894,10 @@ details.link-details,
   line-height: 16px;
 }
 
-/* the thread line: through body and actions of comments that have replies */
+/* the thread line: through body, actions and reply form of comments that have replies */
 .comment.has-replies > details[open] > .comment-content > .comment-body,
-.comment.has-replies > details[open] > .comment-content > .m-comment-actions {
+.comment.has-replies > details[open] > .comment-content > .m-comment-actions,
+.comment.has-replies > details[open] > .comment-content > .inline-reply {
   background: linear-gradient(var(--r-thread), var(--r-thread)) no-repeat 11.5px 0 / 1px 100%;
 }
 
@@ -1971,6 +1972,61 @@ details.link-details,
 .m-comment-actions .m-menu {
   right: auto;
   left: 0;
+}
+
+/* The form a comment's Reply button opens under it. */
+.inline-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+  padding: 4px 8px 8px 28px;
+}
+
+.inline-reply textarea {
+  width: 100%;
+  min-height: 96px;
+  margin: 0;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--r-border);
+  border-radius: 16px;
+  background: var(--r-bg);
+  color: var(--r-text);
+  font-size: 16px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+.inline-reply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-reply button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--r-pill);
+  color: var(--r-pill-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inline-reply button[type="submit"] {
+  background: var(--r-join-bg);
+  color: var(--r-join-text);
+}
+
+.inline-reply-status {
+  color: var(--r-text-weak);
+  font-size: 12px;
 }
 
 .replies {

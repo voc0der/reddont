@@ -50,6 +50,8 @@ test("Read-only starts checked and old preference forms preserve it. Rechecking 
 	const readOnly = await (await request("/comments/post1")).text();
 	expect(readOnly).not.toContain("data-vote-id=");
 	expect(readOnly).not.toContain('href="/reddit/');
+	expect(readOnly).not.toContain("data-inline-reply");
+	expect(readOnly).not.toContain("/replies.js");
 	const count = writeRequests().length;
 	for (const action of actions) expect((await request(...action)).status).toBe(403);
 	expect(writeRequests()).toHaveLength(count);
@@ -57,7 +59,8 @@ test("Read-only starts checked and old preference forms preserve it. Rechecking 
 	await request("/update-preferences", { readOnly: "0" });
 	const page = await (await request("/comments/post1")).text();
 	expect(page).toContain('href="/reddit/submit?sr=test"');
-	expect(page).toContain('href="/reddit/reply/post1/c1"');
+	expect(page).toContain('href="/reddit/reply/post1/c1" data-inline-reply');
+	expect(page).toContain('src="/replies.js"');
 	for (const id of ["t3_post1", "t1_c1"]) expect(page).toContain(`data-vote-id="${id}"`);
 	await request("/update-preferences", [["readOnly", "0"], ["readOnly", "1"]]);
 	for (const action of actions) expect((await request(...action)).status).toBe(403);
@@ -131,6 +134,43 @@ test("invalid input never reaches Reddit, failed submissions retain drafts and a
 	credential({ cookie: "reddit_session=expired" });
 	expect((await request(...submit)).status).toBe(403);
 	expect(server.requests().slice(count).map(call => call.path)).toEqual(["/api/me.json"]);
+});
+
+test("a reply posted from the form under its comment comes back ready to nest there, and failures stay with the form", async () => {
+	await request("/update-preferences", { readOnly: "0" });
+	credential({ authorization: "Bearer mine" });
+	const inline = (fields) => realFetch(server.baseUrl + reply[0], {
+		method: "POST", redirect: "manual", body: new URLSearchParams(fields),
+		headers: { Cookie: session, Accept: "application/json", "X-CSRF-Token": csrf },
+	});
+	let count = writeRequests().length;
+
+	const posted = await inline({ text: "<script>alert(1)</script> & more", depth: "1" });
+	expect(posted.status).toBe(200);
+	const { html } = await posted.json();
+	expect(html).toMatch(/<div class="comment\s+alt"><details id="newreply" open/);
+	expect(html).toContain("<p>&lt;script&gt;alert(1)&lt;/script&gt; &amp; more</p>");
+	expect(html).not.toContain("<script");
+	// Reddit counts its author's upvote, and the reply can be answered in turn.
+	expect(html).toMatch(/<button[^>]*data-vote-id="t1_newreply" value="1"[^>]*aria-pressed="true"/);
+	expect(html).toContain('href="/reddit/reply/post1/newreply" data-inline-reply');
+	expect(writeRequests().slice(count).map(call => [call.path, call.body.thing_id])).toEqual([["/api/comment", "t1_c1"]]);
+
+	expect((await (await inline({ text: "Deeper", depth: "2" })).json()).html).toMatch(/<div class="comment\s+"><details id="newreply"/);
+	expect((await (await inline({ text: "legacy", depth: "x" })).json()).html).toMatch(/<div class="comment\s+alt">[\s\S]*<p>legacy<\/p>/);
+	// Without the comment itself, the reader goes to its thread instead.
+	expect(await (await inline({ text: "bare" })).json()).toEqual({ location: "/comments/post1/comment/newreply" });
+
+	count = writeRequests().length;
+	const empty = await inline({ text: "   " });
+	expect(empty.status).toBe(400);
+	expect(await empty.json()).toEqual({ error: "Enter a reply of up to 10,000 characters." });
+	expect(writeRequests()).toHaveLength(count);
+	credential({ authorization: "Bearer limited" });
+	const limited = await inline({ text: "Too soon" });
+	expect(limited.status).toBe(422);
+	expect(await limited.json()).toEqual({ error: "Reddit declined the action (RATELIMIT)." });
+	expect(writeRequests()).toHaveLength(count + 1);
 });
 
 test("an operator can enforce Read-only even for previously opted-in accounts", async () => {

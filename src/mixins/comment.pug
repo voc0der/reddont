@@ -100,7 +100,7 @@ mixin commentButtons(data, postId, next_id, prev_id, replyHref)
         +saveButton(saving.name, saving.saved)
     if replyHref
       li
-        a(href=replyHref) reply
+        a(href=replyHref data-inline-reply) reply
     if parentComment
       li
         a(href=`#${parentComment}`) parent
@@ -156,7 +156,7 @@ mixin commentActions(data, next_id, prev_id, replyHref)
       button.m-collapse(type="button" onclick="this.closest('details').open = false" aria-label="Collapse thread")
         +icon("minus-circle")
     +votePill(data.ups, `t1_${data.id}`, data, true)
-    a.m-comment-reply(href=(replyHref || `https://www.reddit.com${data.permalink}`))
+    a.m-comment-reply(href=(replyHref || `https://www.reddit.com${data.permalink}`) data-inline-reply=Boolean(replyHref))
       span.m-pill-icon
         +icon("comment")
       span Reply

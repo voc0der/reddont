@@ -2004,6 +2004,12 @@ button {
 }
 }
 
+/* Cancel hides a comment's reply form, keeping the draft; each layout
+   styles the form itself. */
+form.inline-reply[hidden] {
+  display: none;
+}
+
 /* Vote buttons use each layout's arrow artwork. A vote the reader cast,
    up or down, turns its arrow and the score beside it orangered. The
    desktop arrows are images, so desktop.css swaps in orangered ones. */

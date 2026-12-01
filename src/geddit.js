@@ -196,8 +196,11 @@ class Geddit {
 					? {} : unconfirmed;
 			}
 			const data = result?.json?.data;
-			const id = action === "submit" ? data?.id : data?.things?.[0]?.data?.id;
-			return typeof id === "string" && /^[a-z0-9]{1,20}$/.test(id) ? { id } : unconfirmed;
+			// A new comment comes back whole, so it can be shown without a read.
+			const thing = action === "comment" ? data?.things?.[0] : undefined;
+			const id = action === "submit" ? data?.id : thing?.data?.id;
+			if (typeof id !== "string" || !/^[a-z0-9]{1,20}$/.test(id)) return unconfirmed;
+			return thing?.kind === "t1" ? { id, thing } : { id };
 		} catch {
 			return unconfirmed;
 		}
