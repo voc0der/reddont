@@ -810,6 +810,15 @@ main#content > .side {
   background-image: var(--o-arrow-down);
 }
 
+/* The reader's vote, in every theme; styles.css colors its score. */
+.arrow.up[aria-pressed="true"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 14'%3E%3Cpath d='M7.5 .9 13.9 7.3H10v5.9H5V7.3H1.1Z' fill='%23ff4500'/%3E%3C/svg%3E");
+}
+
+.arrow.down[aria-pressed="true"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 14'%3E%3Cpath d='M7.5 13.1 13.9 6.7H10V.8H5v5.9H1.1Z' fill='%23ff4500'/%3E%3C/svg%3E");
+}
+
 .midcol .score {
   line-height: 1.6rem;
   white-space: nowrap;
@@ -1892,6 +1901,54 @@ main#content > .comments-container > a {
 
 .comment-content > .buttons {
   padding: 0.1rem 0 0.4rem;
+}
+
+/* The form a comment's "reply" link opens under it. */
+.inline-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: auto;
+  max-width: 60em;
+  margin: 0.2rem 0 0.8rem;
+}
+
+.inline-reply textarea {
+  width: 100%;
+  min-height: 10rem;
+  margin: 0;
+  padding: 0.4rem;
+  box-sizing: border-box;
+  border: 1px solid var(--o-input-border);
+  border-radius: 0;
+  background: var(--o-input-bg);
+  color: var(--o-input-text);
+  font-size: 1.4rem;
+  line-height: 2rem;
+  resize: vertical;
+}
+
+.inline-reply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.inline-reply button {
+  padding: 0.2rem 0.8rem;
+  border: 1px solid var(--o-btn-border);
+  border-radius: 0.3rem;
+  background: var(--o-btn-bg);
+  color: var(--o-btn-text);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.inline-reply-status {
+  color: var(--o-text);
+  font-size: 1.1rem;
 }
 
 .replies {

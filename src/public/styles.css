@@ -2004,7 +2004,19 @@ button {
 }
 }
 
-/* Vote buttons use each layout's arrow artwork with a shared pressed state. */
+/* Cancel hides a comment's reply form, keeping the draft; each layout
+   styles the form itself. */
+form.inline-reply[hidden] {
+  display: none;
+}
+
+/* Vote buttons use each layout's arrow artwork. A vote the reader cast,
+   up or down, turns its arrow and the score beside it orangered. The
+   desktop arrows are images, so desktop.css swaps in orangered ones. */
+:root {
+  --vote-on: #ff4500;
+}
+
 button.reddit-vote {
   padding: 0;
   border: 0;
@@ -2014,8 +2026,13 @@ button.reddit-vote {
 }
 
 button.reddit-vote[aria-pressed="true"] {
-  background-color: var(--bg-color-muted);
-  outline: 2px solid currentColor;
-  outline-offset: -2px;
-  border-radius: 3px;
+  color: var(--vote-on);
+}
+
+button.reddit-vote[aria-pressed="true"] .icon {
+  fill: currentColor;
+}
+
+:is(.midcol, .m-vote, .m-comment-vote):has(> button.reddit-vote[aria-pressed="true"]) > :is(.score, .m-vote-count) {
+  color: var(--vote-on);
 }

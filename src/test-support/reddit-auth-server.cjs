@@ -23,6 +23,20 @@ const comment = { kind: "t1", data: {
 	id: "c1", parent_id: "t3_post1", author: "reader", body_html: "&lt;p&gt;Fixture comment&lt;/p&gt;",
 	permalink: "/r/test/comments/post1/discussion/c1/", ups: 3, score: 3, likes: false,
 } };
+// Reddit sends back the whole new comment, its body as HTML since writes ask
+// for raw_json. Replies saying "bare" or "legacy" get only an ID, or the
+// entity-escaped body listings carry.
+function newReply(text) {
+	if (text === "bare") return { data: { id: "newreply" } };
+	const escaped = String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+	const html = `<div class="md"><p>${escaped}</p>\n</div>`;
+	return { kind: "t1", data: {
+		id: "newreply", name: "t1_newreply", parent_id: "t1_c1", link_id: "t3_post1", author: "owner",
+		body: text, body_html: text === "legacy" ? html.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : html,
+		permalink: "/r/test/comments/post1/discussion/newreply/", created: Date.now() / 1000, created_utc: Date.now() / 1000,
+		ups: 1, score: 1, likes: true, edited: false, replies: "", score_hidden: false, archived: false, locked: false,
+	} };
+}
 globalThis.fetch = async (input, options) => {
 	const url = new URL(input);
 	const headers = options?.headers || {};
@@ -45,7 +59,7 @@ globalThis.fetch = async (input, options) => {
 		if (headers.Authorization === "Bearer unavailable") return new Response("Unavailable", { status: 503 });
 		if (headers.Authorization === "Bearer unexpected") return Response.json({ message: "unexpected" });
 		if (url.pathname === "/api/vote") return Response.json({});
-		const data = url.pathname === "/api/submit" ? { id: "newpost" } : { things: [{ data: { id: "newreply" } }] };
+		const data = url.pathname === "/api/submit" ? { id: "newpost" } : { things: [newReply(body.text)] };
 		return Response.json({ json: { errors: [], data } });
 	}
 	// Cookie feeds and searches read old reddit's page, then load its posts

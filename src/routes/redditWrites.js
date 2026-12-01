@@ -1,5 +1,6 @@
 // Browser-only routes mounted after session authentication and CSRF checks.
 const express = require("express");
+const he = require("he");
 const { Geddit } = require("../geddit");
 const { instanceReadOnly } = require("../redditAuth");
 
@@ -54,13 +55,44 @@ function validateId(req, res, next, value) {
 	next();
 }
 
+// Writes ask for raw_json, so a new comment's body arrives as HTML. Should
+// Reddit escape it anyway, as in listings, it is decoded once, like those.
+function newComment(thing) {
+	const data = thing?.data;
+	if (thing?.kind !== "t1" || !data || typeof data.body_html !== "string") return null;
+	return {
+		kind: "t1",
+		data: {
+			...data,
+			body_html: data.body_html.startsWith("&lt;") ? he.decode(data.body_html) : data.body_html,
+			created: Number.isFinite(data.created) ? data.created : Date.now() / 1000,
+			replies: "",
+		},
+	};
+}
+
+// The reply form a comment opens under itself asks for JSON and shows the
+// new reply in place. Without scripts, the reply page posts the same form
+// and goes on to the reply's thread.
 router.get("/reply/:postId/:commentId", (req, res) => composer(req, res, {}));
 router.post("/reply/:postId/:commentId", async (req, res) => {
+	const inline = req.get("accept") === "application/json";
 	const text = field(req.body?.text);
-	if (!text.trim() || text.length > 10000) return composer(req, res, { text }, "Enter a reply of up to 10,000 characters.", 400);
+	const fail = (error, status) => inline ? res.status(status).json({ error }) : composer(req, res, { text }, error, status);
+	if (!text.trim() || text.length > 10000) return fail("Enter a reply of up to 10,000 characters.", 400);
 	const result = await reddit.write("comment", { thing_id: `t1_${req.params.commentId}`, text }, req.redditWriteCredential);
-	if (result.error) return composer(req, res, { text }, result.error, result.status);
-	res.redirect(303, `/comments/${req.params.postId}/comment/${result.id}`);
+	if (result.error) return fail(result.error, result.status);
+	const location = `/comments/${req.params.postId}/comment/${result.id}`;
+	if (!inline) return res.redirect(303, location);
+	const comment = newComment(result.thing);
+	if (!comment) return res.json({ location });
+	res.render("comments_fragment", {
+		comments: [comment],
+		parent_id: req.params.postId,
+		depth: Math.max(1, Math.min(1000, Math.floor(Number(req.body.depth)) || 1)),
+		user: req.user,
+		theme: process.env.REDDONT_THEME,
+	}, (err, html) => res.json(err ? { location } : { html }));
 });
 
 router.post("/vote", async (req, res) => {

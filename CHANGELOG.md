@@ -13,7 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   posts and comments, and reply to comments, always as the Reddit account
   whose session cookie or bearer token you saved; shared credentials and
   app-only tokens are only ever used for reading. `REDDONT_READ_ONLY=true`
-  keeps every account read-only
+  keeps every account read-only. Your votes show as orangered arrows, and
+  replies are written in a box under the comment and appear beneath it
 
 ### Changed
 
