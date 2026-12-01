@@ -204,12 +204,7 @@ html
             const feedUrl = location.pathname + location.search;
             const feedKey = historyEntryKey();
             let chunks = [postsContainer.innerHTML];
-            let votes = {};
             restoreFeed();
-
-            postsContainer.addEventListener('reddont-vote', ({ detail: { id, dir } }) => {
-              votes[id] = dir;
-            });
 
             const observer = new IntersectionObserver(async (entries) => {
               if (entries[0].isIntersecting && !isLoading && afterCursor) {
@@ -326,12 +321,10 @@ html
               if (saved.expiresAt !== null && (!Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now())) return;
               chunks = saved.chunks;
               postsContainer.innerHTML = chunks.join('');
-              if (saved.canWrite && saved.votes) {
-                votes = saved.votes;
-                // votes.js loads with defer, after this inline restoration.
-                document.addEventListener('DOMContentLoaded', () => {
-                  for (const [id, dir] of Object.entries(votes)) applyRedditVote(postsContainer, CSS.escape(id), dir);
-                }, { once: true });
+              // The saved pages show votes as they were when each page loaded.
+              // votes.js, which loads with defer, puts back votes cast since.
+              if (saved.canWrite) {
+                document.addEventListener('DOMContentLoaded', () => applyRememberedRedditVotes(postsContainer), { once: true });
               }
               if (saved.style) postsContainer.setAttribute('style', saved.style);
               afterCursor = saved.after || null;
@@ -358,7 +351,6 @@ html
                 canWrite: #{canWrite ? 'true' : 'false'},
                 url: feedUrl,
                 chunks,
-                votes,
                 style: postsContainer.getAttribute('style'),
                 after: afterCursor,
                 expiresAt,
