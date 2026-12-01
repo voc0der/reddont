@@ -1,16 +1,16 @@
 {
   "metric": "JavaScript line coverage",
-  "covered": 2868,
-  "total": 2915,
-  "percent": 98.39,
+  "covered": 2881,
+  "total": 3020,
+  "percent": 95.4,
   "bunVersion": "1.4.3",
   "tests": {
-    "passed": 513,
+    "passed": 514,
     "skipped": 0,
     "failed": 0
   },
   "processes": 26,
-  "sourceSha256": "b57095c373ee4c8761d3ea7273b3e1145f3658e3eea4c22aae8e4482eb603d37",
+  "sourceSha256": "4269cfb35315238d24c3551c92ce351da8b33a178fdcf0f4de38d074acc43fc6",
   "files": {
     "src/apiAuth.js": {
       "covered": 118,
@@ -29,8 +29,8 @@
       "total": 65
     },
     "src/geddit.js": {
-      "covered": 284,
-      "total": 286
+      "covered": 286,
+      "total": 288
     },
     "src/index.js": {
       "covered": 149,
@@ -68,6 +68,10 @@
       "covered": 45,
       "total": 45
     },
+    "src/public/replies.js": {
+      "covered": 0,
+      "total": 92
+    },
     "src/public/service-worker.js": {
       "covered": 87,
       "total": 87
@@ -93,8 +97,8 @@
       "total": 680
     },
     "src/routes/redditWrites.js": {
-      "covered": 49,
-      "total": 49
+      "covered": 60,
+      "total": 60
     },
     "src/utils/pageMessages.js": {
       "covered": 7,
