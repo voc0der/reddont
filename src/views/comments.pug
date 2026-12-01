@@ -76,7 +76,7 @@ html
                     +icon("link")
                     span Open link
 
-          +midcol(post.score === undefined ? post.ups : post.score, post.hide_score)
+          +midcol(post.score === undefined ? post.ups : post.score, post.hide_score, post, saveName)
           div.thumbnail.d-only
             if thumbUrl
               if linkPost
@@ -173,7 +173,7 @@ html
               != convertInlineImageLinks(localRedditLinks(postMedia.selftext_html))
 
           div.m-post-actions.m-only
-            +votePill(post.ups, `${fmtnum(post.ups)} votes`)
+            +votePill(post.ups, saveName, post)
             span.m-pill.m-comments(aria-label=`${fmtnum(post.num_comments)} comments`)
               span.m-pill-icon
                 +icon("comment")

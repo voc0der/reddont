@@ -23,6 +23,9 @@ services:
       RATE_LIMIT: "100"          # max requests per 15-minute window per IP (default: 100)
       REDDONT_THEME: ""           # optional; name of a CSS file in src/public without ".css" (default: unset)
 
+      # Set to true to lock Read-only on for every account.
+      REDDONT_READ_ONLY: "${REDDONT_READ_ONLY:-false}"
+
       # --- Reddit OAuth app for every user (teddit's settings) ---
       USE_REDDIT_OAUTH: ""       # default: "false". Set to "true" to use REDDIT_APP_ID's app for every signed-in user
       REDDIT_APP_ID: ""          # an "installed app" ID from https://old.reddit.com/prefs/apps/ (default: unset)

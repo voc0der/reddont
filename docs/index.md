@@ -1,6 +1,6 @@
 # Read Reddit on your own terms
 
-**reddont is a self-hosted, read-only Reddit client.** Follow communities,
+**reddont is a self-hosted Reddit client that starts in read-only mode.** Follow communities,
 read discussions, and send feeds to your own tools from one instance.
 
 Your subscriptions and preferences belong to your reddont account.

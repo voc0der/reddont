@@ -95,6 +95,9 @@ try {
     const firstPage = (await feedState(page, 'p1')).ids;
     const inOrder = (ids) => firstPage.concat(range(Number(firstPage.at(-1).slice(1)) + 1, Number(ids.at(-1).slice(1))));
     await loadThrough(page, 'p41');
+    const upvote = page.locator('button[data-vote-id="t3_p45"][value="1"]:visible');
+    await upvote.click();
+    await page.waitForFunction(() => document.querySelector('[data-vote-id="t3_p45"][value="1"]').getAttribute('aria-pressed') === 'true');
     await place(page, 'p45', 200);
     const before = await feedState(page, 'p45');
     assert.deepEqual(before.ids, inOrder(before.ids));
@@ -102,6 +105,8 @@ try {
     await openPost(page, 'p45');
     await back(page);
     const restored = await feedState(page, 'p45');
+    assert.equal(await upvote.getAttribute('aria-pressed'), 'true', 'A confirmed vote on a later page survives going back');
+    assert.equal(await page.locator('[data-vote-score="t3_p45"]:visible').innerText(), '56');
     assert.deepEqual(restored.ids, before.ids, 'The pages loaded before must come back, not the fresh listing');
     assert.equal(restored.top, before.top, 'The opened post must return to the same height');
     assert.deepEqual(cursors.slice(requested).filter((cursor) => cursors.indexOf(cursor) < requested), [], 'Restoring must not request loaded pages again');

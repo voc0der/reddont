@@ -1,0 +1,46 @@
+include ../mixins/header
+include ../mixins/head
+
+- var heading = commentId ? 'Reply to comment' : 'Create post'
+doctype html
+html
+  +head(heading)
+  body(data-theme=user.themePreference)
+    main#content
+      +header(user)
+      div.hero
+        h1 #{heading}
+        if error
+          p.dashboard-error-message(role="alert") #{error}
+        if commentId
+          a(href=`/comments/${postId}/comment/${commentId}`) View parent comment
+        form.reddit-composer(action=(commentId ? `/reddit/reply/${postId}/${commentId}` : '/reddit/submit') method="post")
+          input(type="hidden" name="_csrf" value=csrfToken)
+          unless commentId
+            label(for="community") Community
+            input#community(type="text" name="sr" value=draft.sr placeholder="r/community" required)
+            label(for="post-title") Title
+            input#post-title(type="text" name="title" maxlength="300" value=draft.title required)
+            fieldset.post-kind
+              legend Post type
+              label
+                input(type="radio" name="kind" value="self" checked=(draft.kind !== 'link'))
+                |  Text
+              label
+                input(type="radio" name="kind" value="link" checked=(draft.kind === 'link'))
+                |  Link
+            div.link-field
+              label(for="post-url") Link URL
+              input#post-url(type="text" inputmode="url" name="url" value=draft.url placeholder="https://")
+          div.text-field
+            label(for="post-body") #{commentId ? 'Reply' : 'Body (optional)'}
+            textarea#post-body(name="text" rows="6" maxlength=(commentId ? 10000 : 40000) required=Boolean(commentId))= draft.text
+          button(type="submit") #{commentId ? 'Post reply' : 'Create post'}
+        script.
+          const composeForm = document.querySelector('.reddit-composer');
+          const submitButton = composeForm.querySelector('button[type="submit"]');
+          composeForm.addEventListener('submit', (event) => {
+            if (submitButton.disabled) event.preventDefault();
+            submitButton.disabled = true;
+          });
+          window.addEventListener('pageshow', () => { submitButton.disabled = false; });

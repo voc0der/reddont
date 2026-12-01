@@ -204,7 +204,12 @@ html
             const feedUrl = location.pathname + location.search;
             const feedKey = historyEntryKey();
             let chunks = [postsContainer.innerHTML];
+            let votes = {};
             restoreFeed();
+
+            postsContainer.addEventListener('reddont-vote', ({ detail: { id, dir } }) => {
+              votes[id] = dir;
+            });
 
             const observer = new IntersectionObserver(async (entries) => {
               if (entries[0].isIntersecting && !isLoading && afterCursor) {
@@ -317,10 +322,17 @@ html
               }
               if (!saved || saved.url !== feedUrl || !Array.isArray(saved.chunks) || !saved.chunks.length) return;
               // Reject snapshots from before the community fallback policy.
-              if (saved.version !== 2) return;
+              if (saved.version !== 2 || Boolean(saved.canWrite) !== #{canWrite ? 'true' : 'false'}) return;
               if (saved.expiresAt !== null && (!Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now())) return;
               chunks = saved.chunks;
               postsContainer.innerHTML = chunks.join('');
+              if (saved.canWrite && saved.votes) {
+                votes = saved.votes;
+                // votes.js loads with defer, after this inline restoration.
+                document.addEventListener('DOMContentLoaded', () => {
+                  for (const [id, dir] of Object.entries(votes)) applyRedditVote(postsContainer, CSS.escape(id), dir);
+                }, { once: true });
+              }
               if (saved.style) postsContainer.setAttribute('style', saved.style);
               afterCursor = saved.after || null;
               expiresAt = saved.expiresAt;
@@ -343,8 +355,10 @@ html
               while (anchor < posts.length - 1 && posts[anchor].getBoundingClientRect().top < 0) anchor++;
               const state = JSON.stringify({
                 version: 2,
+                canWrite: #{canWrite ? 'true' : 'false'},
                 url: feedUrl,
                 chunks,
+                votes,
                 style: postsContainer.getAttribute('style'),
                 after: afterCursor,
                 expiresAt,

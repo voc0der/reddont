@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { db } = require("./db");
+const { getRedditWriteCredential } = require("./redditAuth");
 const { JWT_KEY } = require("./");
 const logger = require("./logger");
 const oidc = require("./oidc");
@@ -225,6 +226,8 @@ async function authenticateToken(req, res, next) {
 	}
 
 	req.user = dbUser;
+	req.redditWriteCredential = getRedditWriteCredential(dbUser);
+	res.locals.canWrite = Boolean(req.redditWriteCredential);
 	return next();
 }
 

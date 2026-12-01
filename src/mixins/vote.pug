@@ -1,0 +1,12 @@
+include icons
+
+mixin voteArrow(thing, name, up, mobile)
+  - var classes = mobile ? 'm-pill-icon' : ('arrow ' + (up ? 'up' : 'down'))
+  if canWrite && thing && !thing.archived
+    button.reddit-vote(type="button" class=classes data-vote-id=name value=(up ? '1' : '-1') aria-label=(up ? 'Upvote' : 'Downvote') aria-pressed=String(thing.likes === up))
+      if mobile
+        +icon(up ? "upvote" : "downvote")
+  else
+    span(class=classes)
+      if mobile
+        +icon(up ? "upvote" : "downvote")

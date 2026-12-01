@@ -225,4 +225,8 @@ runMigration("add-invite-created-by-column", () => {
   `).run();
 });
 
+runMigration("add-read-only-column", () => {
+	db.query("ALTER TABLE users ADD COLUMN readOnly INTEGER NOT NULL DEFAULT 1").run();
+});
+
 module.exports = { db, dataDir };

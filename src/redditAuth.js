@@ -285,6 +285,21 @@ function readUserRedditAuthHeaders(user) {
 	}
 }
 
+function instanceReadOnly() {
+	return /^(true|1)$/i.test(process.env.REDDONT_READ_ONLY || "");
+}
+
+// Writes have exactly one identity. Never consult the read fallback plan or
+// mint an app-only token. Keep cookies and bearer tokens on their own hosts.
+function getRedditWriteCredential(user) {
+	if (!user?.id || user.readOnly !== 0 || instanceReadOnly()) return null;
+	const headers = readUserRedditAuthHeaders(user);
+	if (headers?.cookie && /(?:^|; )reddit_session=/.test(headers.cookie)) {
+		return { cookie: headers.cookie };
+	}
+	return headers?.authorization ? { authorization: headers.authorization } : null;
+}
+
 function readUserRedditOAuthAppId(user) {
 	try {
 		return normalizeRedditAppId(user.redditOAuthAppId);
@@ -434,6 +449,8 @@ function getRedditAuthStatus(value) {
 }
 
 module.exports = {
+	getRedditWriteCredential,
+	instanceReadOnly,
 	describeRedditAuthHeaders,
 	describeRedditAuthPlan,
 	getRedditAuthHeaders,

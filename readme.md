@@ -6,12 +6,12 @@
 ![Since badge](https://img.shields.io/badge/since-12%2F08%2F2024-blue)
 [![Version badge](https://img.shields.io/docker/v/voc0der/reddont?sort=semver)](https://hub.docker.com/r/voc0der/reddont/tags)
 [![Build status badge](https://img.shields.io/github/actions/workflow/status/voc0der/reddont/publish-docker.yml?branch=main&label=build)](https://github.com/voc0der/reddont/actions/workflows/publish-docker.yml)
-[![JavaScript line coverage](https://img.shields.io/badge/coverage-98.39%25-brightgreen)](docs/development/coverage.md)
+[![JavaScript line coverage](https://img.shields.io/badge/coverage-98.38%25-brightgreen)](docs/development/coverage.md)
 [![GitHub issues badge](https://img.shields.io/github/issues/voc0der/reddont)](https://github.com/voc0der/reddont/issues)
 [![Docker pulls badge](https://img.shields.io/docker/pulls/voc0der/reddont)](https://hub.docker.com/r/voc0der/reddont)
 [![Docker image size badge](https://img.shields.io/docker/image-size/voc0der/reddont?sort=date)](https://hub.docker.com/r/voc0der/reddont)
 
-Read-only reddit from a web app you host yourself. The compact desktop layout draws inspiration from classic Reddit and RES, with a separate layout for phones. Follow communities, expand media inline, and browse threaded discussions with your own themes and reading preferences. Each person gets their own subscriptions, with invite-only accounts and optional single sign-on. JSON and Atom feeds connect your reading to other tools. See the [full feature list](https://voc0der.github.io/reddont/features/).
+Read Reddit from a web app you host yourself. It starts in read-only mode, with optional posting, voting, and replies using your own Reddit credential. The compact desktop layout draws inspiration from classic Reddit and RES, with a separate layout for phones. Follow communities, expand media inline, and browse threaded discussions with your own themes and reading preferences. Each person gets their own subscriptions, with invite-only accounts and optional single sign-on. JSON and Atom feeds connect your reading to other tools. See the [full feature list](https://voc0der.github.io/reddont/features/).
 
 **[Documentation](https://voc0der.github.io/reddont/)** · [Quick start](https://voc0der.github.io/reddont/getting-started/quick-start/) · [Configuration](https://voc0der.github.io/reddont/reference/environment/) · [API reference](https://voc0der.github.io/reddont/reference/api/)
 
