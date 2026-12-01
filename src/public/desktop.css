@@ -810,6 +810,15 @@ main#content > .side {
   background-image: var(--o-arrow-down);
 }
 
+/* The reader's vote, in every theme; styles.css colors its score. */
+.arrow.up[aria-pressed="true"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 14'%3E%3Cpath d='M7.5 .9 13.9 7.3H10v5.9H5V7.3H1.1Z' fill='%23ff4500'/%3E%3C/svg%3E");
+}
+
+.arrow.down[aria-pressed="true"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 14'%3E%3Cpath d='M7.5 13.1 13.9 6.7H10V.8H5v5.9H1.1Z' fill='%23ff4500'/%3E%3C/svg%3E");
+}
+
 .midcol .score {
   line-height: 1.6rem;
   white-space: nowrap;
