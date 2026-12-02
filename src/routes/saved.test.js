@@ -5,7 +5,7 @@ const jwt = require("jsonwebtoken");
 const { startServer, withFailingWrites } = require("../test-support/server.cjs");
 
 // The tests run in order and share one reader's saved posts and comments.
-const secret = "isolated-saved-test-secret";
+const secret = "isolated-saved-test-session-secret";
 const csrf = "isolated-csrf-token-for-saved-tests";
 const realFetch = globalThis.fetch;
 let server;

@@ -6,7 +6,7 @@ const path = require("node:path");
 const jwt = require("jsonwebtoken");
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-comments-"));
-const secret = "isolated-comments-test-secret";
+const secret = "isolated-comments-test-session-secret";
 const realFetch = globalThis.fetch;
 let server;
 let baseUrl;

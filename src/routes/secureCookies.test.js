@@ -4,7 +4,7 @@ const { responseCookies, startServer } = require("../test-support/server.cjs");
 
 // Secure cookies, the default for HTTPS (no REDDONT_DISABLE_SSL), with header
 // login on and no REVERSE_PROXY_WHITELIST.
-const secret = "isolated-secure-cookie-secret";
+const secret = "isolated-secure-cookie-session-secret";
 const csrf = "isolated-csrf-token-for-secure-cookies";
 let server;
 

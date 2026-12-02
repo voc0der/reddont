@@ -32,7 +32,16 @@ const { localizeRedditLinks } = require("./utils/redditLinks");
 // csrf_token cookie against the form's _csrf field or X-CSRF-Token).
 // nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage
 const app = express();
-const { key: JWT_KEY, generated: jwtKeyGenerated } = resolveJwtKey();
+// Before anything listens or opens the database: a JWT_SECRET_KEY too short
+// to keep stops startup here, with the reason in the log.
+let jwtKey;
+try {
+	jwtKey = resolveJwtKey();
+} catch (err) {
+	logger.error(err.message);
+	process.exit(1);
+}
+const { key: JWT_KEY, generated: jwtKeyGenerated } = jwtKey;
 const httpBinding = process.env.HTTP_BINDING || "0.0.0.0";
 // Templates open links to Reddit in comments and posts here; see postUtils.pug.
 app.locals.localizeRedditLinks = localizeRedditLinks;

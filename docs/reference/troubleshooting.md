@@ -4,6 +4,21 @@ Start with `docker compose logs --tail=100 reddont`, or the terminal output
 when running Bun directly. Note the deployment method, image version, and
 which page or request fails. Remove credentials from logs before sharing them.
 
+## reddont stops right after starting
+
+If the log says **JWT_SECRET_KEY is shorter than 32 characters, so reddont
+did not start**, replace the key with a long random value and start reddont
+again:
+
+```sh
+printf 'JWT_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" > .env
+```
+
+That command replaces the whole `.env` file, so edit it by hand instead if it
+holds other settings. Changing the key signs everyone out once; people who
+sign in through OIDC sign in there once more. See
+[`JWT_SECRET_KEY`](environment.md#login-and-proxy-settings).
+
 ## Login returns to the login screen
 
 - On HTTP, set `REDDONT_DISABLE_SSL=true` and recreate the container. Without

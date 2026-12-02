@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Security
+
+- reddont no longer starts with a `JWT_SECRET_KEY` shorter than 32
+  characters. Sessions are signed with that key, so anyone with an account
+  holds a token from which a short key could be guessed offline, and could
+  then sign in as anyone, administrators included. The log says why reddont
+  stopped and how to make a key with `openssl rand -hex 32`, and never shows
+  the key itself. Changing the key signs everyone out once. A key made as the
+  quick start shows (64 characters), or no key at all, works as before
+
 ## [0.2.1] - 2026-12-02
 
 ### Fixed

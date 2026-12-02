@@ -5,7 +5,7 @@ const path = require("node:path");
 const jwt = require("jsonwebtoken");
 const { startServer, withFailingWrites } = require("../test-support/server.cjs");
 
-const secret = "isolated-user-management-secret";
+const secret = "isolated-user-management-session-secret";
 const csrf = "isolated-csrf-token-for-user-management";
 const token = (id) => jwt.sign({ id }, secret, { expiresIn: "1h" });
 let server;

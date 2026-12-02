@@ -32,7 +32,7 @@ services:
 
       # --- Authentication & security ---
       REDDONT_DISABLE_SSL: "false"  # default: "false". Set to "true" to disable the Secure cookie flag (needed for HTTP-only deployments)
-      JWT_SECRET_KEY: ""         # auto-generated if unset; set to keep sessions valid across restarts
+      JWT_SECRET_KEY: ""         # auto-generated if unset; set to keep sessions valid across restarts. At least 32 characters: openssl rand -hex 32
       REMOTE_HEADER_LOGIN: ""    # default: "false". Set to "true" to enable Remote Header SSO
       ADMIN_GROUP: "admin"       # default: admin (used when REMOTE_HEADER_LOGIN is enabled)
       REVERSE_PROXY_WHITELIST: ""  # comma-separated trusted proxy IPs (default: unset)

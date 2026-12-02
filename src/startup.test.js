@@ -96,12 +96,28 @@ describe("server startup", () => {
 		}
 	}, 15000);
 
+	test("stops, saying why but not the key, when JWT_SECRET_KEY is too short to keep", async () => {
+		const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-startup-"));
+		try {
+			const app = startApp(dataDir, { JWT_SECRET_KEY: "hunter2-short-key" });
+			expect(await app.exited).toBe(1);
+			expect(app.log).toContain("[ERROR] JWT_SECRET_KEY is shorter than 32 characters, so reddont did not start.");
+			expect(app.log).toContain("openssl rand -hex 32");
+			expect(app.log).not.toContain("hunter2");
+			expect(app.log).not.toContain("server started");
+			// It stops before opening the database.
+			expect(fs.existsSync(path.join(dataDir, "reddont.db"))).toBe(false);
+		} finally {
+			fs.rmSync(dataDir, { recursive: true, force: true });
+		}
+	}, 15000);
+
 	test("starts with an unusable REVERSE_PROXY_WHITELIST and trusts no forwarded headers", async () => {
 		const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-startup-"));
 		const app = startApp(dataDir, {
 			REVERSE_PROXY_WHITELIST: "reverse-proxy",
 			REDDONT_DISABLE_SSL: "true",
-			JWT_SECRET_KEY: "isolated-startup-secret",
+			JWT_SECRET_KEY: "isolated-startup-test-session-secret",
 		});
 		try {
 			await waitForLog(app, "HTTP server started");

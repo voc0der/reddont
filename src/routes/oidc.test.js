@@ -5,7 +5,7 @@ const jwt = require("jsonwebtoken");
 const { authorizationCode, pkceChallenge } = require("../test-support/fake-idp.cjs");
 const { responseCookies, startServer } = require("../test-support/server.cjs");
 
-const secret = "isolated-oidc-test-secret";
+const secret = "isolated-oidc-test-session-secret";
 const PROVIDER = {
 	JWT_SECRET_KEY: secret,
 	OIDC_ENABLED: "true",

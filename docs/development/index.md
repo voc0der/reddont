@@ -19,7 +19,8 @@ REDDONT_DATA_DIR="$PWD/.local-data" \
 
 Open <http://localhost:3000/register> for a fresh database. This gives
 development its own data directory. Set `JWT_SECRET_KEY` in your local
-environment if you want sessions to survive restarts.
+environment if you want sessions to survive restarts. It must be at least 32
+characters, such as the output of `openssl rand -hex 32`.
 
 `REDDONT_PORT` changes the listener port. Set any credentials through local
 environment configuration, and keep them out of source control.
