@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-02
+
+### Fixed
+
+- Replying to a comment with a saved session cookie no longer says "Reddit
+  did not confirm the action" when the reply was in fact posted. Old Reddit
+  answers a new comment with its full name and its own markup rather than the
+  comment itself, so reddont now reads the reply back and shows it under the
+  comment, as it already did with a bearer token. If that read fails, you go
+  to the reply's thread instead
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

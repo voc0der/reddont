@@ -23,18 +23,34 @@ const comment = { kind: "t1", data: {
 	id: "c1", parent_id: "t3_post1", author: "reader", body_html: "&lt;p&gt;Fixture comment&lt;/p&gt;",
 	permalink: "/r/test/comments/post1/discussion/c1/", ups: 3, score: 3, likes: false,
 } };
-// Reddit sends back the whole new comment, its body as HTML since writes ask
-// for raw_json. Replies saying "bare" or "legacy" get only an ID, or the
-// entity-escaped body listings carry.
+const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// oauth.reddit.com sends back the whole new comment, its body as HTML since
+// writes ask for raw_json. Replies saying "bare" or "legacy" get only an ID,
+// or the entity-escaped body listings carry.
 function newReply(text) {
 	if (text === "bare") return { data: { id: "newreply" } };
-	const escaped = String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-	const html = `<div class="md"><p>${escaped}</p>\n</div>`;
+	const html = `<div class="md"><p>${escapeHtml(text)}</p>\n</div>`;
 	return { kind: "t1", data: {
 		id: "newreply", name: "t1_newreply", parent_id: "t1_c1", link_id: "t3_post1", author: "owner",
-		body: text, body_html: text === "legacy" ? html.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : html,
+		body: text, body_html: text === "legacy" ? escapeHtml(html) : html,
 		permalink: "/r/test/comments/post1/discussion/newreply/", created: Date.now() / 1000, created_utc: Date.now() / 1000,
 		ups: 1, score: 1, likes: true, edited: false, replies: "", score_hidden: false, archived: false, locked: false,
+	} };
+}
+// Old reddit sends the new comment's fullname and its own markup instead (as
+// seen 2026-12-02), then lists the comment in /api/info.api, its body
+// entity-escaped. A reply saying "unlisted" isn't listed yet, and reading one
+// saying "blocked" gets Reddit's block page.
+let listedReply = null;
+let replyReadBlocked = false;
+function oldRedditReply(text) {
+	const reply = newReply(text);
+	replyReadBlocked = text === "blocked";
+	listedReply = ["unlisted", "blocked"].includes(text) ? null : { ...reply, data: { ...reply.data, body_html: escapeHtml(reply.data.body_html) } };
+	const markup = `<div class="thing id-t1_newreply comment"><div class="md"><p>${escapeHtml(text)}</p></div></div>`;
+	return { kind: "t1", data: {
+		id: "t1_newreply", parent: "t1_c1", link: "t3_post1", replies: "",
+		content: markup, contentHTML: markup, contentText: text,
 	} };
 }
 globalThis.fetch = async (input, options) => {
@@ -59,7 +75,8 @@ globalThis.fetch = async (input, options) => {
 		if (headers.Authorization === "Bearer unavailable") return new Response("Unavailable", { status: 503 });
 		if (headers.Authorization === "Bearer unexpected") return Response.json({ message: "unexpected" });
 		if (url.pathname === "/api/vote") return Response.json({});
-		const data = url.pathname === "/api/submit" ? { id: "newpost" } : { things: [newReply(body.text)] };
+		const reply = headers.Cookie ? oldRedditReply : newReply;
+		const data = url.pathname === "/api/submit" ? { id: "newpost" } : { things: [reply(body.text)] };
 		return Response.json({ json: { errors: [], data } });
 	}
 	// Cookie feeds and searches read old reddit's page, then load its posts
@@ -71,6 +88,10 @@ globalThis.fetch = async (input, options) => {
 					`<div id="siteTable">${children.map(({ data }) => `<div class="thing" data-fullname="${data.name}"></div>`).join("")}</div>`,
 					{ headers: { "content-type": "text/html; charset=UTF-8" } },
 				);
+	if (url.pathname === "/api/info.api" && url.searchParams.get("id") === "t1_newreply") {
+		if (replyReadBlocked) return new Response("<body>Blocked</body>", { status: 403, headers: { "content-type": "text/html" } });
+		return listing(listedReply ? [listedReply] : []);
+	}
 	if (url.pathname.startsWith("/r/broken/")) return new Response("Unavailable", { status: 503 });
 	if (url.pathname.startsWith("/r/empty/")) return listing([]);
 	// Communities Reddit blocks for cookies only, or for tokens only.

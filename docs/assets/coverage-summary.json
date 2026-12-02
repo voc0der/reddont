@@ -1,16 +1,16 @@
 {
   "metric": "JavaScript line coverage",
-  "covered": 2881,
-  "total": 3020,
-  "percent": 95.4,
+  "covered": 2887,
+  "total": 3026,
+  "percent": 95.41,
   "bunVersion": "1.4.3",
   "tests": {
-    "passed": 514,
+    "passed": 515,
     "skipped": 0,
     "failed": 0
   },
   "processes": 26,
-  "sourceSha256": "4269cfb35315238d24c3551c92ce351da8b33a178fdcf0f4de38d074acc43fc6",
+  "sourceSha256": "5e271957d5a86df64cdbef189d1eca39b2ce8cce8c3b477b6070c15d90539b9e",
   "files": {
     "src/apiAuth.js": {
       "covered": 118,
@@ -29,8 +29,8 @@
       "total": 65
     },
     "src/geddit.js": {
-      "covered": 286,
-      "total": 288
+      "covered": 292,
+      "total": 294
     },
     "src/index.js": {
       "covered": 149,
