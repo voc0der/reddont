@@ -100,11 +100,14 @@ GH_TOKEN="$(gh auth token)" uvx zizmor .
 
 Container Scan and the publish workflow's scans fail on high or critical
 vulnerabilities that have a fix. A failing scheduled scan means a published
-image needs rebuilding: [publish a nightly](releases.md#publish-a-nightly) for
-`nightly`, and a release for `latest`. A finding while publishing stops it
-before anything is pushed; fix it on `main` and publish again. Record a reviewed
-false positive as an `ignore` rule in a `.grype.yaml` at the repository root. To
-scan a local build the same way with [Grype](https://github.com/anchore/grype):
+image needs rebuilding, because the image keeps the packages of the day it was
+built. For `nightly`, Container Scan starts a
+[nightly build](releases.md#publish-a-nightly) of `main` itself, whose
+`apt-get upgrade` takes Debian's fixes; for `latest`, publish a release. A
+finding while publishing stops it before anything is pushed; fix it on `main`
+and publish again. Record a reviewed false positive as an `ignore` rule in a
+`.grype.yaml` at the repository root. To scan a local build the same way with
+[Grype](https://github.com/anchore/grype):
 
 ```sh
 docker buildx build --pull --load -t reddont:local .

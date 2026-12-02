@@ -7,7 +7,7 @@ arm64, with separate release and nightly channels:
 | --- | --- |
 | `latest` | A maintainer manually publishes a release. |
 | A release version, such as `0.1.0` | A maintainer publishes that version. |
-| `nightly` | A pull request labeled `nightly` merges into `main`, or a maintainer manually publishes a nightly build. |
+| `nightly` | A pull request labeled `nightly` merges into `main`, a scheduled scan finds a vulnerability with a fix in the published `nightly` image, or a maintainer manually publishes a nightly build. |
 | `nightly-YYYY-MM-DD`, `sha-<short commit>` | The corresponding nightly build is published. |
 
 Pushing commits alone does not publish an image. To follow development builds,

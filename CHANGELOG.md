@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   stopped and how to make a key with `openssl rand -hex 32`, and never shows
   the key itself. Changing the key signs everyone out once. A key made as the
   quick start shows (64 characters), or no key at all, works as before
+- The `nightly` image is built again when the scheduled scan finds a high or
+  critical vulnerability with a fix in it. It was built only when a pull
+  request labeled `nightly` merged, so it kept the Debian packages of its last
+  build: from 2026-11-19 to 2026-12-01 it had a glibc with high advisories
+  whose fix `latest` already had
 
 ## [0.2.1] - 2026-12-02
 
