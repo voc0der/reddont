@@ -5,7 +5,7 @@ const jwt = require("jsonwebtoken");
 const { startServer, withFailingWrites } = require("../test-support/server.cjs");
 
 // The tests run in order and share one reader's subscriptions.
-const secret = "isolated-browsing-test-secret";
+const secret = "isolated-browsing-test-session-secret";
 const csrf = "isolated-csrf-token-for-browsing-tests";
 const realFetch = globalThis.fetch;
 let server;

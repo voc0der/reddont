@@ -5,7 +5,7 @@ const jwt = require("jsonwebtoken");
 const { responseCookies, startServer, withFailingWrites, withLockedDatabase } = require("../test-support/server.cjs");
 
 // The tests run in order and build on the accounts created by earlier ones.
-const secret = "isolated-accounts-test-secret";
+const secret = "isolated-accounts-test-session-secret";
 const csrf = "isolated-csrf-token-for-account-tests";
 const realFetch = globalThis.fetch;
 let server;
