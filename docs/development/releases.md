@@ -19,8 +19,14 @@ on `main`. This builds the current main revision and updates these tags:
 - `sha-<short commit>`, identifying the revision being built
 
 Closing an unmerged pull request, merging without the label, or pushing commits
-directly does not publish an image. There is no scheduled container build.
-Adding the label after a merge does not trigger a build.
+directly does not publish an image. Adding the label after a merge does not
+trigger a build.
+
+There is no scheduled container build, so between labeled merges `nightly`
+keeps the Debian packages of its last build, and a release can leave it older
+than `latest`. When the scheduled [Container Scan](security.md#container-scan)
+finds a high or critical vulnerability with a fix in `nightly`, it dispatches
+the same nightly build of `main`, which takes Debian's security updates.
 
 To publish a nightly manually, open **Actions > publish docker image > Run
 workflow**, select `main`, leave **channel** set to `nightly`, and leave
@@ -60,7 +66,8 @@ Run the workflow linter, then validate and build the container as described in
 [local development](index.md#making-changes):
 
 ```sh
-actionlint .github/workflows/publish-docker.yml .github/workflows/nightly-on-merge.yml
+actionlint .github/workflows/publish-docker.yml .github/workflows/nightly-on-merge.yml \
+  .github/workflows/container-scan.yml
 ```
 
 Local validation does not publish images. A manual workflow run does publish
