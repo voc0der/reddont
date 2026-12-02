@@ -196,14 +196,31 @@ class Geddit {
 					? {} : unconfirmed;
 			}
 			const data = result?.json?.data;
-			// A new comment comes back whole, so it can be shown without a read.
+			// oauth.reddit.com sends a new comment back whole, so it can be shown
+			// without a read. Old reddit sends its fullname and its own markup
+			// instead (seen 2026-12-02); getWrittenComment reads that one.
 			const thing = action === "comment" ? data?.things?.[0] : undefined;
-			const id = action === "submit" ? data?.id : thing?.data?.id;
+			const reported = action === "submit" ? data?.id : thing?.data?.id;
+			const id = action === "comment" && typeof reported === "string" ? reported.replace(/^t1_/, "") : reported;
 			if (typeof id !== "string" || !/^[a-z0-9]{1,20}$/.test(id)) return unconfirmed;
 			return thing?.kind === "t1" ? { id, thing } : { id };
 		} catch {
 			return unconfirmed;
 		}
+	}
+
+	// A comment just written, read the way listings read things, with the
+	// credential that wrote it. Null when Reddit doesn't list it (yet).
+	async getWrittenComment(id, credential) {
+		const name = `t1_${id}`;
+		const fetchOptions = {
+			headers: this.getRequestHeaders({ authHeaders: credential }),
+			redirect: "manual",
+			signal: AbortSignal.timeout(15000),
+		};
+		return this.getThings([name], fetchOptions, "new comment")
+			.then((things) => things.get(name) ?? null)
+			.catch(() => null);
 	}
 
 	// Makes a request the way requestOptions names, then, while it fails,

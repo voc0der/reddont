@@ -55,8 +55,9 @@ function validateId(req, res, next, value) {
 	next();
 }
 
-// Writes ask for raw_json, so a new comment's body arrives as HTML. Should
-// Reddit escape it anyway, as in listings, it is decoded once, like those.
+// Writes ask for raw_json, so a comment oauth.reddit.com sends back has its
+// body as HTML. One read back from a listing, as for cookies, comes
+// entity-escaped, so that is decoded once, like listing bodies are.
 function newComment(thing) {
 	const data = thing?.data;
 	if (thing?.kind !== "t1" || !data || typeof data.body_html !== "string") return null;
@@ -84,7 +85,7 @@ router.post("/reply/:postId/:commentId", async (req, res) => {
 	if (result.error) return fail(result.error, result.status);
 	const location = `/comments/${req.params.postId}/comment/${result.id}`;
 	if (!inline) return res.redirect(303, location);
-	const comment = newComment(result.thing);
+	const comment = newComment(result.thing) || newComment(await reddit.getWrittenComment(result.id, req.redditWriteCredential));
 	if (!comment) return res.json({ location });
 	res.render("comments_fragment", {
 		comments: [comment],
