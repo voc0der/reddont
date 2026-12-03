@@ -124,9 +124,10 @@ afterAll(flush);
 		for (const name of ["readme.md", "docs/development/coverage.md"]) {
 			const path = join(root, name);
 			const markdown = await readFile(path, "utf8");
-			const pattern = /(!\[JavaScript line coverage\]\()[^)]+(\))/;
+			// Replace only the number and colour, so the badge's style query survives.
+			const pattern = /https:\/\/img\.shields\.io\/badge\/coverage-[^?)\s]+/;
 			assert(pattern.test(markdown), `Coverage badge not found in ${name}`);
-			await writeFile(path, markdown.replace(pattern, `$1${badgeUrl(percent)}$2`));
+			await writeFile(path, markdown.replace(pattern, badgeUrl(percent)));
 		}
 		await writeFile(join(root, "docs/assets/coverage-summary.json"), JSON.stringify(summary, null, 2) + "\n");
 		console.log("Updated the README badge and published coverage summary.");
