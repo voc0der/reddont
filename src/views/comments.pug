@@ -185,6 +185,15 @@ html
         div.comments-container#comments(data-infinite-scroll=(user.infiniteScroll ? '1' : false))
           div.panestack-title.d-only
             span.title all #{post.num_comments} #{fmttxt(post.num_comments, 'comment')}
+          //- A comment on the post itself. replies.js posts it in place and
+          //- puts it first; without scripts it goes to the new comment's thread.
+          if canWrite && !post.locked && !post.archived
+            form.inline-reply.post-comment(action=`/reddit/reply/${post.id}` method="post")
+              input(type="hidden" name="_csrf" value=csrfToken)
+              textarea(name="text" rows="4" maxlength="10000" required aria-label="Comment on this post" placeholder="Add a comment")
+              div.inline-reply-actions
+                button(type="submit") Comment
+                span.inline-reply-status(role="status")
           - var total = comments.length
           each child, index in comments
             - var next_idx = index + 1

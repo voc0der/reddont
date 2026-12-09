@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-09
+
+### Added
+
+- Comment on a post itself, not only reply to its comments. With Read-only
+  unchecked, a box at the top of a post's comments posts your comment, which
+  then appears first in the discussion while the box empties for another.
+  Without JavaScript it goes to your comment's thread instead. Locked and
+  archived posts don't show the box
+
 ### Security
 
 - reddont no longer starts with a `JWT_SECRET_KEY` shorter than 32

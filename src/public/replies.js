@@ -2,6 +2,10 @@
 // joins the top of that comment's replies. Without this script the link
 // leads to the reply page, which posts the same form. Delegation also
 // covers comments that "load more comments" adds.
+//
+// The form at the top of a post's comments works the same way, for a comment
+// on the post itself: it comes first in the discussion, and the form stays,
+// emptied, for the next one.
 document.addEventListener("click", (event) => {
 	const link = event.target.closest("a[data-inline-reply]");
 	if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -119,18 +123,25 @@ async function postReply(form) {
 }
 
 function showReply(form, comment, html) {
-	const content = form.parentElement;
-	let replies = content.querySelector(":scope > .replies");
-	if (!replies) {
-		replies = document.createElement("div");
-		replies.className = "replies";
-		content.append(replies);
-		comment.classList.add("has-replies");
-	}
 	const template = document.createElement("template");
 	template.innerHTML = html;
 	const added = template.content.querySelector(".comment");
-	replies.prepend(template.content);
-	form.remove();
+	if (comment) {
+		const content = form.parentElement;
+		let replies = content.querySelector(":scope > .replies");
+		if (!replies) {
+			replies = document.createElement("div");
+			replies.className = "replies";
+			content.append(replies);
+			comment.classList.add("has-replies");
+		}
+		replies.prepend(template.content);
+		form.remove();
+	} else {
+		// A comment on the post: first in the discussion, right after the form.
+		form.after(template.content);
+		form.reset();
+		form.querySelector(".inline-reply-status").textContent = "";
+	}
 	added?.querySelector("summary")?.focus();
 }

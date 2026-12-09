@@ -25,13 +25,13 @@ const comment = { kind: "t1", data: {
 } };
 const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // oauth.reddit.com sends back the whole new comment, its body as HTML since
-// writes ask for raw_json. Replies saying "bare" or "legacy" get only an ID,
-// or the entity-escaped body listings carry.
-function newReply(text) {
+// writes ask for raw_json, and its parent the thing it answers. Replies saying
+// "bare" or "legacy" get only an ID, or the entity-escaped body listings carry.
+function newReply(text, parent) {
 	if (text === "bare") return { data: { id: "newreply" } };
 	const html = `<div class="md"><p>${escapeHtml(text)}</p>\n</div>`;
 	return { kind: "t1", data: {
-		id: "newreply", name: "t1_newreply", parent_id: "t1_c1", link_id: "t3_post1", author: "owner",
+		id: "newreply", name: "t1_newreply", parent_id: parent, link_id: "t3_post1", author: "owner",
 		body: text, body_html: text === "legacy" ? escapeHtml(html) : html,
 		permalink: "/r/test/comments/post1/discussion/newreply/", created: Date.now() / 1000, created_utc: Date.now() / 1000,
 		ups: 1, score: 1, likes: true, edited: false, replies: "", score_hidden: false, archived: false, locked: false,
@@ -43,13 +43,13 @@ function newReply(text) {
 // saying "blocked" gets Reddit's block page.
 let listedReply = null;
 let replyReadBlocked = false;
-function oldRedditReply(text) {
-	const reply = newReply(text);
+function oldRedditReply(text, parent) {
+	const reply = newReply(text, parent);
 	replyReadBlocked = text === "blocked";
 	listedReply = ["unlisted", "blocked"].includes(text) ? null : { ...reply, data: { ...reply.data, body_html: escapeHtml(reply.data.body_html) } };
 	const markup = `<div class="thing id-t1_newreply comment"><div class="md"><p>${escapeHtml(text)}</p></div></div>`;
 	return { kind: "t1", data: {
-		id: "t1_newreply", parent: "t1_c1", link: "t3_post1", replies: "",
+		id: "t1_newreply", parent, link: "t3_post1", replies: "",
 		content: markup, contentHTML: markup, contentText: text,
 	} };
 }
@@ -76,7 +76,7 @@ globalThis.fetch = async (input, options) => {
 		if (headers.Authorization === "Bearer unexpected") return Response.json({ message: "unexpected" });
 		if (url.pathname === "/api/vote") return Response.json({});
 		const reply = headers.Cookie ? oldRedditReply : newReply;
-		const data = url.pathname === "/api/submit" ? { id: "newpost" } : { things: [reply(body.text)] };
+		const data = url.pathname === "/api/submit" ? { id: "newpost" } : { things: [reply(body.text, body.thing_id)] };
 		return Response.json({ json: { errors: [], data } });
 	}
 	// Cookie feeds and searches read old reddit's page, then load its posts
@@ -101,6 +101,13 @@ globalThis.fetch = async (input, options) => {
 	if (url.searchParams.has("after")) return new Response("Blocked", { status: 403 });
 	if (/^\/subreddits\/search(\.json)?$/.test(url.pathname)) return listing([]);
 	if (/\/about(\.json)?$/.test(url.pathname)) return Response.json({ data: { display_name: "test", subscribers: 42 } });
+	// Discussions that take no new comments.
+	for (const closed of ["locked", "archived"]) {
+		if (url.pathname.startsWith(`/comments/${closed}1`)) {
+			const shut = { ...post, data: { ...post.data, id: `${closed}1`, name: `t3_${closed}1`, [closed]: true } };
+			return Response.json([{ data: { children: [shut] } }, { data: { children: [comment] } }]);
+		}
+	}
 	if (url.pathname.startsWith("/comments/")) return Response.json([{ data: { children: [post] } }, { data: { children: [comment] } }]);
 	return listing([post]);
 };
