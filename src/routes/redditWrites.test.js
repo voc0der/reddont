@@ -11,7 +11,8 @@ const session = `auth_token=${jwt.sign({ id: 2 }, secret)}; csrf_token=${csrf}`;
 const vote = ["/reddit/vote", { id: "t3_post1", dir: "1" }];
 const submit = ["/reddit/submit", { kind: "self", sr: "test", title: "A post", text: "First line\nSecond line" }];
 const reply = ["/reddit/reply/post1/c1", { text: "A reply" }];
-const actions = [vote, submit, reply];
+const postComment = ["/reddit/reply/post1", { text: "A comment" }];
+const actions = [vote, submit, reply, postComment];
 let server, db;
 
 function start(env) {
@@ -41,9 +42,10 @@ function credential(value) {
 function writeRequests() {
 	return server.requests().filter(({ path }) => path !== "/api/v1/access_token");
 }
-// What the form under a comment sends.
-function inlineReply(fields) {
-	return realFetch(server.baseUrl + reply[0], {
+// What the form under a comment sends, or, given its route, the form at the
+// top of a post's comments.
+function inlineReply(fields, route = reply[0]) {
+	return realFetch(server.baseUrl + route, {
 		method: "POST", redirect: "manual", body: new URLSearchParams(fields),
 		headers: { Cookie: session, Accept: "application/json", "X-CSRF-Token": csrf },
 	});
@@ -57,6 +59,7 @@ test("Read-only starts checked and old preference forms preserve it. Rechecking 
 	const readOnly = await (await request("/comments/post1")).text();
 	expect(readOnly).not.toContain("data-vote-id=");
 	expect(readOnly).not.toContain('href="/reddit/');
+	expect(readOnly).not.toContain('action="/reddit/');
 	expect(readOnly).not.toContain("data-inline-reply");
 	expect(readOnly).not.toContain("/replies.js");
 	const count = writeRequests().length;
@@ -67,6 +70,8 @@ test("Read-only starts checked and old preference forms preserve it. Rechecking 
 	const page = await (await request("/comments/post1")).text();
 	expect(page).toContain('href="/reddit/submit?sr=test"');
 	expect(page).toContain('href="/reddit/reply/post1/c1" data-inline-reply');
+	expect(page).toContain('<form class="inline-reply post-comment" action="/reddit/reply/post1" method="post">');
+	expect(page).toContain(`<input type="hidden" name="_csrf" value="${csrf}"><textarea name="text"`);
 	expect(page).toContain('src="/replies.js"');
 	for (const id of ["t3_post1", "t1_c1"]) expect(page).toContain(`data-vote-id="${id}"`);
 	await request("/update-preferences", [["readOnly", "0"], ["readOnly", "1"]]);
@@ -93,7 +98,10 @@ test("text posts, links, comment replies and votes use only the owner's credenti
 	for (const headers of [{ authorization: "Bearer mine" }, { cookie: "reddit_session=mine", authorization: "Bearer other" }]) {
 		credential(headers);
 		const count = server.requests().length;
-		for (const [route, fields, location] of [[...submit, "/comments/newpost"], [submit[0], link, "/comments/newpost"], [...reply, "/comments/post1/comment/newreply"]]) {
+		for (const [route, fields, location] of [
+			[...submit, "/comments/newpost"], [submit[0], link, "/comments/newpost"],
+			[...reply, "/comments/post1/comment/newreply"], [...postComment, "/comments/post1/comment/newreply"],
+		]) {
 			const result = await request(route, fields);
 			expect(result.status).toBe(303);
 			expect(result.headers.get("location")).toBe(location);
@@ -101,12 +109,14 @@ test("text posts, links, comment replies and votes use only the owner's credenti
 		for (const dir of ["1", "-1", "0"]) expect((await request(vote[0], { id: "t1_c1", dir })).status).toBe(204);
 		const calls = server.requests().slice(count);
 		const writes = calls.filter((call) => call.method === "POST");
-		expect(writes.map((call) => call.path)).toEqual(["/api/submit", "/api/submit", "/api/comment", "/api/vote", "/api/vote", "/api/vote"]);
+		expect(writes.map((call) => call.path)).toEqual(["/api/submit", "/api/submit", "/api/comment", "/api/comment", "/api/vote", "/api/vote", "/api/vote"]);
 		expect(writes[0].body).toEqual({ ...submit[1], api_type: "json", raw_json: "1" });
 		expect(writes[1].body).toEqual({ ...link, sr: "test", api_type: "json", raw_json: "1" });
 		expect(writes[2].body).toMatchObject({ thing_id: "t1_c1", text: reply[1].text });
-		expect(writes.slice(3).map(({ body }) => [body.id, body.dir])).toEqual(["1", "-1", "0"].map(dir => ["t1_c1", dir]));
-		expect(calls).toHaveLength(headers.cookie ? 12 : 6);
+		// A comment on the post itself answers the post.
+		expect(writes[3].body).toMatchObject({ thing_id: "t3_post1", text: postComment[1].text });
+		expect(writes.slice(4).map(({ body }) => [body.id, body.dir])).toEqual(["1", "-1", "0"].map(dir => ["t1_c1", dir]));
+		expect(calls).toHaveLength(headers.cookie ? 14 : 7);
 		for (const call of calls) {
 			expect(call.redirect).toBe("manual");
 			expect(call.host).toBe(headers.cookie ? "old.reddit.com" : "oauth.reddit.com");
@@ -126,6 +136,7 @@ test("invalid input never reaches Reddit, failed submissions retain drafts and a
 		[submit[0], { ...submit[1], sr: "one+two" }], [submit[0], { ...submit[1], title: "  " }],
 		[submit[0], { ...submit[1], kind: "link", url: "ftp://example.org" }], [submit[0], { ...submit[1], kind: "video" }],
 		[reply[0], { text: "   " }], ["/reddit/reply/post1/t3_wrong", reply[1]],
+		[postComment[0], { text: "   " }], [postComment[0], { text: "x".repeat(10001) }], ["/reddit/reply/t3_post1", postComment[1]],
 	]) expect((await request(route, fields)).status).toBe(400);
 	expect(server.requests()).toHaveLength(count);
 
@@ -157,6 +168,7 @@ test("a reply posted from the form under its comment comes back ready to nest th
 	// Reddit counts its author's upvote, and the reply can be answered in turn.
 	expect(html).toMatch(/<button[^>]*data-vote-id="t1_newreply" value="1"[^>]*aria-pressed="true"/);
 	expect(html).toContain('href="/reddit/reply/post1/newreply" data-inline-reply');
+	expect(html).toContain('<a href="#c1">parent</a>');
 	expect(writeRequests().slice(count).map(call => [call.path, call.body.thing_id])).toEqual([["/api/comment", "t1_c1"]]);
 
 	expect((await (await inlineReply({ text: "Deeper", depth: "2" })).json()).html).toMatch(/<div class="comment\s+"><details id="newreply"/);
@@ -202,6 +214,51 @@ test("a reply posted with a session cookie is read back from old reddit to nest 
 		const response = await inlineReply({ text });
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ location: "/comments/post1/comment/newreply" });
+	}
+});
+
+test("a comment on the post itself, from the form above the comments, comes back ready to lead them", async () => {
+	await request("/update-preferences", { readOnly: "0" });
+	for (const headers of [{ authorization: "Bearer mine" }, { cookie: "reddit_session=mine" }]) {
+		credential(headers);
+		const count = writeRequests().length;
+		// The depth a client sends doesn't matter: a comment on the post is top level.
+		const posted = await inlineReply({ text: "<i>First</i> & foremost", depth: "3" }, postComment[0]);
+		expect(posted.status).toBe(200);
+		const { html } = await posted.json();
+		expect(html).toMatch(/<div class="comment first\s*"><details id="newreply" open/);
+		expect(html).toContain("<p>&lt;i&gt;First&lt;/i&gt; &amp; foremost</p>");
+		expect(html).toMatch(/<button[^>]*data-vote-id="t1_newreply" value="1"[^>]*aria-pressed="true"/);
+		expect(html).toContain('href="/reddit/reply/post1/newreply" data-inline-reply');
+		// It answers the post, so it has no parent comment to link to.
+		expect(html).not.toContain(">parent</a>");
+		const comments = writeRequests().slice(count).filter((call) => call.path === "/api/comment");
+		expect(comments.map((call) => call.body.thing_id)).toEqual(["t3_post1"]);
+	}
+
+	credential({ authorization: "Bearer mine" });
+	const empty = await inlineReply({ text: " " }, postComment[0]);
+	expect(empty.status).toBe(400);
+	expect(await empty.json()).toEqual({ error: "Enter a comment of up to 10,000 characters." });
+
+	// Without scripts the same form shows its own page on a refusal, keeping the text.
+	credential({ authorization: "Bearer limited" });
+	const refused = await request(...postComment);
+	expect(refused.status).toBe(422);
+	const page = await refused.text();
+	expect(page).toContain("<h1>Comment on post</h1>");
+	expect(page).toContain('<a href="/comments/post1">View post</a>');
+	expect(page).toContain('action="/reddit/reply/post1"');
+	expect(page).toContain(">A comment</textarea>");
+	expect(page).not.toContain('name="title"');
+
+	// Locked and archived discussions take no new comments, so they show no form.
+	credential({ authorization: "Bearer mine" });
+	for (const closed of ["locked1", "archived1"]) {
+		const discussion = await (await request(`/comments/${closed}`)).text();
+		expect(discussion).toContain('src="/replies.js"');
+		expect(discussion).not.toContain("post-comment");
+		expect(discussion).not.toContain(`action="/reddit/reply/${closed}"`);
 	}
 });
 

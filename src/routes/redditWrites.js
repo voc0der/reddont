@@ -72,29 +72,40 @@ function newComment(thing) {
 	};
 }
 
-// The reply form a comment opens under itself asks for JSON and shows the
-// new reply in place. Without scripts, the reply page posts the same form
-// and goes on to the reply's thread.
-router.get("/reply/:postId/:commentId", (req, res) => composer(req, res, {}));
-router.post("/reply/:postId/:commentId", async (req, res) => {
+// A reply to a comment, or, without a comment ID, a comment on the post
+// itself. The form a comment opens under itself, and the one at the top of
+// a post's comments, ask for JSON and show the new comment in place. Without
+// scripts, the same forms post here and go on to the new comment's thread.
+async function postComment(req, res) {
+	const { postId, commentId } = req.params;
 	const inline = req.get("accept") === "application/json";
 	const text = field(req.body?.text);
 	const fail = (error, status) => inline ? res.status(status).json({ error }) : composer(req, res, { text }, error, status);
-	if (!text.trim() || text.length > 10000) return fail("Enter a reply of up to 10,000 characters.", 400);
-	const result = await reddit.write("comment", { thing_id: `t1_${req.params.commentId}`, text }, req.redditWriteCredential);
+	if (!text.trim() || text.length > 10000) {
+		return fail(`Enter a ${commentId ? "reply" : "comment"} of up to 10,000 characters.`, 400);
+	}
+	const thingId = commentId ? `t1_${commentId}` : `t3_${postId}`;
+	const result = await reddit.write("comment", { thing_id: thingId, text }, req.redditWriteCredential);
 	if (result.error) return fail(result.error, result.status);
-	const location = `/comments/${req.params.postId}/comment/${result.id}`;
+	const location = `/comments/${postId}/comment/${result.id}`;
 	if (!inline) return res.redirect(303, location);
 	const comment = newComment(result.thing) || newComment(await reddit.getWrittenComment(result.id, req.redditWriteCredential));
 	if (!comment) return res.json({ location });
 	res.render("comments_fragment", {
 		comments: [comment],
-		parent_id: req.params.postId,
-		depth: Math.max(1, Math.min(1000, Math.floor(Number(req.body.depth)) || 1)),
+		parent_id: postId,
+		// A comment on the post leads the discussion; a reply nests at least
+		// one level down.
+		depth: commentId ? Math.max(1, Math.min(1000, Math.floor(Number(req.body.depth)) || 1)) : 0,
 		user: req.user,
 		theme: process.env.REDDONT_THEME,
 	}, (err, html) => res.json(err ? { location } : { html }));
-});
+}
+
+router.get("/reply/:postId", (req, res) => composer(req, res, {}));
+router.post("/reply/:postId", postComment);
+router.get("/reply/:postId/:commentId", (req, res) => composer(req, res, {}));
+router.post("/reply/:postId/:commentId", postComment);
 
 router.post("/vote", async (req, res) => {
 	const { id, dir } = req.body || {};

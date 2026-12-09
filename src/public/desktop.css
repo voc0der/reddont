@@ -1951,6 +1951,16 @@ main#content > .comments-container > a {
   font-size: 1.1rem;
 }
 
+/* The form at the top of a post's comments, for a comment on the post:
+   in line with the comments below it. */
+.inline-reply.post-comment {
+  margin: 0 0 1.2rem 1rem;
+}
+
+.inline-reply.post-comment textarea {
+  min-height: 7rem;
+}
+
 .replies {
   margin: 0.6rem 0 0 0.2rem;
   padding: 0;

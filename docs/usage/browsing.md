@@ -150,8 +150,12 @@ token, uncheck **Read-only**, and choose **Save Preferences**.
 - Use the arrows on a post or comment to vote. The arrow you chose and the
   score beside it turn orangered. Select the same arrow again to remove your
   vote.
+- To comment on the post itself, write in the box at the top of its comments
+  and select **Comment**. Your comment appears first, and the box empties for
+  another. Locked and archived posts don't show the box.
 - Choose **reply** on a comment to open a reply box under it, write your
   response, and select **Reply**. Your reply appears under the comment.
 
-Posts, votes, and replies appear under the Reddit account you supplied.
+Posts, votes, comments, and replies appear under the Reddit account you
+supplied.
 Check **Read-only** again to turn off these actions.

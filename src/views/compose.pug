@@ -1,7 +1,10 @@
 include ../mixins/header
 include ../mixins/head
 
-- var heading = commentId ? 'Reply to comment' : 'Create post'
+//- Three forms: a new post; with postId, a comment on that post; with
+//- commentId as well, a reply to that comment.
+- var heading = commentId ? 'Reply to comment' : postId ? 'Comment on post' : 'Create post'
+- var action = commentId ? `/reddit/reply/${postId}/${commentId}` : postId ? `/reddit/reply/${postId}` : '/reddit/submit'
 doctype html
 html
   +head(heading)
@@ -14,9 +17,11 @@ html
           p.dashboard-error-message(role="alert") #{error}
         if commentId
           a(href=`/comments/${postId}/comment/${commentId}`) View parent comment
-        form.reddit-composer(action=(commentId ? `/reddit/reply/${postId}/${commentId}` : '/reddit/submit') method="post")
+        else if postId
+          a(href=`/comments/${postId}`) View post
+        form.reddit-composer(action=action method="post")
           input(type="hidden" name="_csrf" value=csrfToken)
-          unless commentId
+          unless postId
             label(for="community") Community
             input#community(type="text" name="sr" value=draft.sr placeholder="r/community" required)
             label(for="post-title") Title
@@ -33,9 +38,9 @@ html
               label(for="post-url") Link URL
               input#post-url(type="text" inputmode="url" name="url" value=draft.url placeholder="https://")
           div.text-field
-            label(for="post-body") #{commentId ? 'Reply' : 'Body (optional)'}
-            textarea#post-body(name="text" rows="6" maxlength=(commentId ? 10000 : 40000) required=Boolean(commentId))= draft.text
-          button(type="submit") #{commentId ? 'Post reply' : 'Create post'}
+            label(for="post-body") #{commentId ? 'Reply' : postId ? 'Comment' : 'Body (optional)'}
+            textarea#post-body(name="text" rows="6" maxlength=(postId ? 10000 : 40000) required=Boolean(postId))= draft.text
+          button(type="submit") #{commentId ? 'Post reply' : postId ? 'Post comment' : 'Create post'}
         script.
           const composeForm = document.querySelector('.reddit-composer');
           const submitButton = composeForm.querySelector('button[type="submit"]');

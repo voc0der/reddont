@@ -2029,6 +2029,12 @@ details.link-details,
   font-size: 12px;
 }
 
+/* The form at the top of a post's comments, for a comment on the post: in
+   line with the comments rather than indented under one. */
+.inline-reply.post-comment {
+  padding: 0 0 20px;
+}
+
 .replies {
   position: relative;
   margin: 0 0 0 24px;
