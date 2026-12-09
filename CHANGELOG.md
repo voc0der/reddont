@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Merging a pull request labeled `nightly` builds the `nightly` image again.
+  From 2026-12-02 the workflow that starts that build failed before it ran,
+  so labeled merges built nothing. It now runs on the merge's push to `main`
+
 ## [0.2.2] - 2026-12-09
 
 ### Added
