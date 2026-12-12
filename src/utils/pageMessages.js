@@ -31,6 +31,10 @@ const DASHBOARD_MESSAGES = new Map([
 	["user-updated", "User updated"],
 	["user-deleted", "User deleted"],
 	["user-delete-failed", "Failed to delete user. Try again."],
+	["cleanup-started", "Started. Progress shows below."],
+	["cleanup-running", "One is already running. Stop it or wait for it to finish."],
+	["cleanup-stopping", "Stopping before the next post or comment."],
+	["cleanup-text-invalid", "Enter the replacement text, up to 10,000 characters, to edit all."],
 ]);
 
 function pick(messages, code) {

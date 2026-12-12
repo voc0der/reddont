@@ -1126,6 +1126,34 @@ select {
   opacity: 0.8;
 }
 
+.danger-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The dashboard's Delete all and Edit all, which can't be undone. */
+.dashboard-fieldset.danger-zone {
+  border-color: var(--error-text-color);
+}
+
+.dashboard-fieldset.danger-zone legend {
+  color: var(--error-text-color);
+  font-weight: bold;
+}
+
+.cleanup-actions {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.cleanup-text {
+  max-width: 60em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Subscriptions list */
 #subs-list {
   width: 100%;

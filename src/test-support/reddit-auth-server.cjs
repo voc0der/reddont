@@ -32,10 +32,19 @@ const ownPost = { kind: "t3", data: {
 	selftext: "Original &lt;text&gt;", selftext_html: "&lt;div class=&quot;md&quot;&gt;&lt;p&gt;Original&lt;/p&gt;&lt;/div&gt;",
 	permalink: "/r/test/comments/mine1/my_own_post/",
 } };
+// More of that account's posts, which Delete all and Edit all go through:
+// a link post, which has no text to edit, and an archived text post, which
+// Reddit won't edit.
+const ownLink = { kind: "t3", data: {
+	...post.data, id: "link1", name: "t3_link1", author: "reader", is_self: false, selftext: "",
+	domain: "example.org", url: "https://example.org/", permalink: "/r/test/comments/link1/a_link/",
+} };
+const ownArchived = { kind: "t3", data: { ...ownPost.data, id: "old1", name: "t3_old1", archived: true } };
+const ownThings = new Map([comment, ownPost, ownLink, ownArchived].map((thing) => [thing.data.name, thing]));
 // Text saved by /api/editusertext, by fullname, which /api/info then lists.
 const edited = new Map();
 function editedThing(name) {
-	const thing = name === "t1_c1" ? comment : name === "t3_mine1" ? ownPost : null;
+	const thing = ownThings.get(name) ?? null;
 	const text = edited.get(name);
 	if (!thing || text === undefined) return thing;
 	const html = `<div class="md"><p>${escapeHtml(text)}</p>\n</div>`;
@@ -62,6 +71,7 @@ function newReply(text, parent) {
 // entity-escaped. A reply saying "unlisted" isn't listed yet, and reading one
 // saying "blocked" gets Reddit's block page.
 let listedReply = null;
+let throttledOnce = false;
 let replyReadBlocked = false;
 function oldRedditReply(text, parent) {
 	const reply = newReply(text, parent);
@@ -95,6 +105,12 @@ globalThis.fetch = async (input, options) => {
 	}
 	if (["/api/submit", "/api/vote", "/api/comment", "/api/del", "/api/editusertext"].includes(url.pathname)) {
 		if (headers.Authorization === "Bearer expired") return new Response(null, { status: 401 });
+		// Rate limited on its first write only, or on every one.
+		if (headers.Authorization === "Bearer throttled" && !throttledOnce) {
+			throttledOnce = true;
+			return new Response("Too Many Requests", { status: 429 });
+		}
+		if (headers.Authorization === "Bearer throttled-always") return new Response("Too Many Requests", { status: 429 });
 		if (headers.Authorization === "Bearer redirect") return Response.redirect("https://www.reddit.com/login", 307);
 		if (headers.Authorization === "Bearer limited") return Response.json({ json: { errors: [["RATELIMIT", "Try later", ""]] } });
 		if (headers.Authorization === "Bearer unavailable") return new Response("Unavailable", { status: 503 });
@@ -126,8 +142,24 @@ globalThis.fetch = async (input, options) => {
 					`<div id="siteTable">${children.map(({ data }) => `<div class="thing" data-fullname="${data.name}"></div>`).join("")}</div>`,
 					{ headers: { "content-type": "text/html; charset=UTF-8" } },
 				);
-	if (/^\/api\/info(\.api)?$/.test(url.pathname) && ["t1_c1", "t3_mine1"].includes(url.searchParams.get("id"))) {
-		return listing([editedThing(url.searchParams.get("id"))]);
+	const ids = String(url.searchParams.get("id")).split(",");
+	if (/^\/api\/info(\.api)?$/.test(url.pathname) && ids.every((id) => ownThings.has(id))) {
+		return listing(ids.map(editedThing));
+	}
+	// The account's posts, newest first, in two pages, and its comments. Old
+	// reddit's page links the next one; JSON gives its cursor.
+	const accountListing = url.pathname.match(/^\/user\/reader\/(submitted|comments)(\.json)?\/?$/);
+	if (accountListing) {
+		const second = url.searchParams.get("after") === "t3_link1";
+		const [children, after] = accountListing[1] === "comments" ? [[comment], null]
+			: second ? [[ownArchived], null] : [[ownPost, ownLink], "t3_link1"];
+		const shown = children.map(({ data }) => editedThing(data.name));
+		if (url.hostname === "oauth.reddit.com") return Response.json({ data: { children: shown, after } });
+		const next = after ? `<a href="https://old.reddit.com${url.pathname}?count=2&amp;after=${after}" rel="nofollow next">next</a>` : "";
+		return new Response(
+			`<div id="siteTable">${shown.map(({ data }) => `<div class="thing" data-fullname="${data.name}"></div>`).join("")}</div>${next}`,
+			{ headers: { "content-type": "text/html; charset=UTF-8" } },
+		);
 	}
 	if (url.pathname === "/api/info.api" && url.searchParams.get("id") === "t1_newreply") {
 		if (replyReadBlocked) return new Response("<body>Blocked</body>", { status: 403, headers: { "content-type": "text/html" } });
@@ -155,4 +187,7 @@ globalThis.fetch = async (input, options) => {
 	if (url.pathname.startsWith("/comments/")) return Response.json([{ data: { children: [post] } }, { data: { children: [comment] } }]);
 	return listing([post]);
 };
+// Delete all and Edit all wait between writes and after a rate limit; here
+// they don't wait long.
+Object.assign(require("../redditCleanup").timing, { intervalMs: 0, rateLimitedMs: 300 });
 require("../index");

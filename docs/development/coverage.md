@@ -1,6 +1,6 @@
 # Test coverage
 
-[![JavaScript line coverage](https://img.shields.io/badge/coverage-91.43%25-brightgreen)](../assets/coverage-summary.json)
+[![JavaScript line coverage](https://img.shields.io/badge/coverage-91.69%25-brightgreen)](../assets/coverage-summary.json)
 
 The README's **coverage** badge reports JavaScript line coverage from the Bun
 test suite.

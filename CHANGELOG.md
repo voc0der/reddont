@@ -17,9 +17,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   account a credential belongs to once an hour, beside the page's own request,
   so a bearer token now also needs the `identity` scope to show these, and
   `edit` to use them
+- Delete or edit all your posts from the dashboard. Under **Save
+  Preferences**, a red box offers **Delete all reddit posts** and **Edit all
+  reddit posts**, which replaces each text post's text with what you enter,
+  and **Include my comments** to do comments too. A prompt naming the Reddit
+  account asks first (a page, without JavaScript). The job runs on the server
+  one post or comment every two seconds, waits out Reddit's rate limits, shows
+  its progress with a **Stop** button, and stops when Read-only is checked.
+  A bearer token needs the `history` and `edit` scopes
 
 ### Fixed
 
+- On a phone, red buttons whose action can't be undone, such as
+  **Unsubscribe All** on the subscriptions page, showed as plain grey pills.
+  They are now red, as on desktop
 - Merging a pull request labeled `nightly` builds the `nightly` image again.
   From 2026-12-02 the workflow that starts that build failed before it ran,
   so labeled merges built nothing. It now runs on the merge's push to `main`

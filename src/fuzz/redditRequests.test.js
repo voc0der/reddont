@@ -98,15 +98,15 @@ describe("Fuzz: old reddit's pages", () => {
 		return `<div id="siteTable">${rows.join("")}<span class="next-button"><a href="${attribute(next)}" rel="nofollow next">next</a></span></div>`;
 	});
 
-	test("name only posts, communities and next pages by their fullnames", () =>
+	test("name only posts, comments, communities and next pages by their fullnames", () =>
 		check("pages give only fullnames", fc.asyncProperty(page, async (html) => {
 			const listing = await readListingPage(html);
 			expect(listing).not.toBeNull();
-			for (const name of listing.names) expect(name).toMatch(/^t[35]_[a-z0-9]+$/);
+			for (const name of listing.names) expect(name).toMatch(/^t[135]_[a-z0-9]+$/);
 			for (const [name, sub] of listing.communities) {
 				expect(listing.names).toContain(name);
 				expect(sub).toMatch(/^t5_[a-z0-9]+$/);
 			}
-			if (listing.after !== null) expect(listing.after).toMatch(/^t[35]_[a-z0-9]+$/);
+			if (listing.after !== null) expect(listing.after).toMatch(/^t[135]_[a-z0-9]+$/);
 		})), timeout);
 });

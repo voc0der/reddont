@@ -2496,6 +2496,15 @@ main#content > .hero .sub-title :is(h3, h4) {
   color: var(--o-muted);
 }
 
+.dashboard-fieldset.danger-zone {
+  border-color: var(--o-leave-bg);
+}
+
+.dashboard-fieldset.danger-zone legend {
+  color: var(--o-leave-bg);
+  font-weight: bold;
+}
+
 .invite-table th,
 .invite-table td {
   padding: 0.3rem 1rem 0.3rem 0;
