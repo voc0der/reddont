@@ -44,8 +44,9 @@ credential** removes it.
 
 Writes use the session cookie or bearer token saved on your reddont account.
 A bearer token needs Reddit's `submit` scope for posts and replies, `vote` for
-votes, `edit` to edit and delete, and `identity` so reddont knows which posts
-and comments are yours. Shared credentials and app-only tokens are available
+votes, `edit` to edit and delete, `identity` so reddont knows which posts
+and comments are yours and shows your karma, and `history` to list your posts
+and comments. Shared credentials and app-only tokens are available
 for reading only.
 See [posting, voting, and replying](browsing.md#post-vote-and-reply).
 

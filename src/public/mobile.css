@@ -508,6 +508,14 @@ details[open] > .m-icon-btn {
   height: 20px;
 }
 
+/* The karma beside Your posts and Your comments. */
+.m-menu-count {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--r-text-weak);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Save acts in place, so it's a button among the menu's links. */
 button.m-menu-item {
   width: 100%;

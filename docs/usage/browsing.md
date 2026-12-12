@@ -176,3 +176,14 @@ Posts, votes, comments, and replies appear under the Reddit account you
 supplied, and **edit** and **delete** appear only on that account's posts and
 comments.
 Check **Read-only** again to turn off these actions.
+
+### Your karma, posts, and comments
+
+While you can write, the header shows that Reddit account's karma after your
+name, as old reddit's does: `reader (30·2,688)`, post karma then comment
+karma. Select the post karma to list the account's posts, newest first, or
+the comment karma to list its comments, each under the post it's on, with
+**edit** and **delete**. The **comments** and **submitted** tabs switch between
+the two. On a phone, the header's **⋯** menu has **Your posts** and **Your
+comments**, each with its karma. Reddit is asked again for the karma every ten
+minutes or so; if it doesn't answer, the header leaves the karma out.

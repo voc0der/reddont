@@ -18,6 +18,13 @@ mixin header(user, page)
   - var drawerLongList = navSubs.length > 10
   - var postCommunity = headerPage.subreddit
   - var submitHref = postCommunity && /^[a-z0-9_]{1,21}$/i.test(postCommunity) && !/^(all|popular)$/i.test(postCommunity) ? `/reddit/submit?sr=${postCommunity}` : '/reddit/submit'
+  //- Writing, the header shows the account's post and comment karma, as old
+  //- reddit's does, each linking that account's posts or comments. The
+  //- lookup is src/auth.js's; it's absent while Reddit doesn't answer.
+  - var karmaAccount = user && canWrite && typeof redditAccountInfo !== 'undefined' && redditAccountInfo ? redditAccountInfo : null
+  - var fmtKarma = (n) => Number.isSafeInteger(n) ? n.toLocaleString('en-US') : '?'
+  - var postsHref = karmaAccount ? `/user/${karmaAccount.name}/submitted?${viewQuery}` : ''
+  - var commentsHref = karmaAccount ? `/user/${karmaAccount.name}/comments?${viewQuery}` : ''
   header.header
     if user
       div#sr-header-area.d-only(data-subreddit=headerPage.subreddit)
@@ -103,6 +110,9 @@ mixin header(user, page)
     if user
       div.header-item.account-nav
         a.account-link(href=`/dashboard?${viewQuery}`) #{user.username}
+        if karmaAccount
+          span.userkarma.d-only
+            | (#[a(href=postsHref title=`u/${karmaAccount.name}'s post karma`) #{fmtKarma(karmaAccount.postKarma)}]·#[a(href=commentsHref title=`u/${karmaAccount.name}'s comment karma`) #{fmtKarma(karmaAccount.commentKarma)}])
         if canWrite
           span.separator.d-only(aria-hidden="true") |
           a.d-only(href=submitHref) create post
@@ -130,6 +140,15 @@ mixin header(user, page)
             a.m-menu-item(href=`/dashboard?${viewQuery}`)
               +icon("user")
               span #{user.username}
+            if karmaAccount
+              a.m-menu-item(href=postsHref)
+                +icon("view-compact")
+                span Your posts
+                span.m-menu-count(title="post karma") #{fmtKarma(karmaAccount.postKarma)}
+              a.m-menu-item(href=commentsHref)
+                +icon("comment")
+                span Your comments
+                span.m-menu-count(title="comment karma") #{fmtKarma(karmaAccount.commentKarma)}
             if savedLink
               a.m-menu-item(href=`/saved?${viewQuery}`)
                 +icon("save")

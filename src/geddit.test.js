@@ -674,6 +674,102 @@ describe("saved things", () => {
 	});
 });
 
+describe("the writing account", () => {
+	const token = { authorization: "Bearer abc" };
+
+	test.each([
+		["a cookie", { cookie: "reddit_session=abc" }, "https://old.reddit.com/api/me.json", (me) => ({ data: me })],
+		["a token", token, "https://oauth.reddit.com/api/v1/me", (me) => me],
+	])("is named with its post and comment karma, using %s", async (_, credential, endpoint, body) => {
+		respond(body({ name: "reader", link_karma: 30, comment_karma: 2688, modhash: "m" }));
+		expect(await new Geddit().getAccount(credential)).toEqual({ name: "reader", postKarma: 30, commentKarma: 2688 });
+		expect(requests.map(({ url }) => `${url.origin}${url.pathname}`)).toEqual([endpoint]);
+		expect(requests[0].redirect).toBe("manual");
+	});
+
+	test("leave out karma Reddit doesn't give as a whole number, and accept negative karma", async () => {
+		respond({ name: "reader", link_karma: "30", comment_karma: -4 });
+		expect(await new Geddit().getAccount(token)).toEqual({ name: "reader", postKarma: null, commentKarma: -4 });
+	});
+
+	test("is null for an answer without a valid name, a refusal, or no credential", async () => {
+		for (const body of [{}, { name: "../admin" }, { name: 7 }]) {
+			respond(body);
+			expect(await new Geddit().getAccount(token)).toBeNull();
+		}
+		respond(() => new Response("<html>blocked</html>", { status: 403 }));
+		expect(await new Geddit().getAccount(token)).toBeNull();
+		respond(() => {
+			throw new Error("Unexpected request");
+		});
+		expect(await new Geddit().getAccount({ cookie: "\n" })).toBeNull();
+		expect(requests).toEqual([]);
+	});
+});
+
+describe("the writing account's posts and comments", () => {
+	const token = { authorization: "Bearer abc" };
+	const community = thing("t5_c1", { display_name: "test" });
+	const onPost = thing("t3_p1", { title: "The post" });
+
+	test("read a page of comments from oauth.reddit.com, each with its post", async () => {
+		const comments = [thing("t1_x", { link_id: "t3_p1" }), thing("t1_y", { link_id: "t3_p1" }), thing("t3_stray")];
+		respond((url) =>
+			Response.json(url.pathname === "/api/info" ? listing([onPost]) : listing(comments, "t1_y")),
+		);
+		const page = await new Geddit().getAccountPage("reader", "t1", token, { after: "t1_w", count: 25 });
+		expect(page.items.map((item) => item.data.name)).toEqual(["t1_x", "t1_y"]);
+		expect(page.items.map((item) => item.data.link)).toEqual([onPost.data, onPost.data]);
+		expect(page.after).toBe("t1_y");
+		expect(requests.map(({ url }) => `${url.origin}${url.pathname}${url.search}`)).toEqual([
+			"https://oauth.reddit.com/user/reader/comments?limit=25&after=t1_w&count=25",
+			"https://oauth.reddit.com/api/info?id=t3_p1",
+		]);
+		for (const call of requests) expect(call.headers.Authorization).toBe("Bearer abc");
+	});
+
+	test("read posts with their communities, asking only for those Reddit left out", async () => {
+		const posts = [thing("t3_a", { subreddit_id: "t5_c1", sr_detail: community.data }), thing("t3_b", { subreddit_id: "t5_c1" })];
+		respond((url) => Response.json(url.pathname === "/api/info" ? listing([community]) : listing(posts, "javascript:x")));
+		const page = await new Geddit().getAccountPage("reader", "t3", token, { after: "t3_../x" });
+		expect(page.items.map((item) => item.data.sr_detail)).toEqual([community.data, community.data]);
+		// A cursor that isn't a fullname ends the listing.
+		expect(page.after).toBeNull();
+		expect(requests.map(({ url }) => `${url.pathname}${url.search}`)).toEqual([
+			"/user/reader/submitted?limit=25&sr_detail=true",
+			"/api/info?id=t5_c1",
+		]);
+	});
+
+	test("read a cookie's page from old reddit, then the things and their posts from /api/info.api", async () => {
+		const comment = thing("t1_x", { link_id: "t3_p1" });
+		oldReddit(
+			{ "/user/reader/comments/": `<div id="siteTable">${'<div class="thing" data-fullname="t1_x"></div>'}${nextLink("t1_x")}</div>` },
+			[comment, onPost],
+		);
+		const page = await new Geddit().getAccountPage("reader", "t1", { cookie: "reddit_session=abc" });
+		expect(page.after).toBe("t1_x");
+		expect(page.items).toEqual([{ ...comment, data: { ...comment.data, link: onPost.data } }]);
+		expect(requests.map(({ url }) => `${url.origin}${url.pathname}${url.search}`)).toEqual([
+			"https://old.reddit.com/user/reader/comments/?limit=25",
+			"https://old.reddit.com/api/info.api?id=t1_x",
+			"https://old.reddit.com/api/info.api?id=t3_p1",
+		]);
+	});
+
+	test("is null when Reddit refuses the page, and asks nothing for another kind or a bad name", async () => {
+		respond(() => new Response("<html>blocked</html>", { status: 403 }));
+		expect(await new Geddit().getAccountPage("reader", "t1", token)).toBeNull();
+		respond(() => {
+			throw new Error("Unexpected request");
+		});
+		expect(await new Geddit().getAccountPage("reader", "t5", token)).toBeNull();
+		expect(await new Geddit().getAccountPage("../api", "t1", token)).toBeNull();
+		expect(await new Geddit().getAccountPage("reader", "t1", {})).toBeNull();
+		expect(requests).toEqual([]);
+	});
+});
+
 describe("upstream failures", () => {
 	const calls = {
 		getSubmissions: (reddit) => reddit.getSubmissions("hot", "test"),

@@ -267,3 +267,18 @@ mixin comment(com, isfirst, parent_id, next_id, prev_id, depth)
                 - var next_id = next_com ? next_com.data.id : null
                 - var prev_id = prev_com ? prev_com.data.id : null
                 +comment(reply, false, parent_id, next_id, prev_id, level + 1)
+
+//- A comment listed away from its thread, on the saved page or a user's
+//- comments, as old reddit lists one: the post it's on, then the comment
+//- with its usual buttons. It stays open even when Reddit folds it in its
+//- thread.
+mixin listedComment(c, viewQuery)
+  - var postId = String(c.link_id || '').replace(/^t3_/, '')
+  - var postHref = `/comments/${postId}?view=${viewQuery}`
+  article.saved-comment
+    p.saved-comment-parent
+      a.saved-comment-title(href=postHref) #{c.link ? decodeEntities(c.link.title) : 'a post'}
+      |  in
+      |
+      a(href=`/r/${c.subreddit}?view=${viewQuery}`) r/#{c.subreddit}
+    +comment({ kind: 't1', data: Object.assign({}, c, { collapsed: false }) }, true, postId, null, null, 0)

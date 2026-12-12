@@ -1,0 +1,46 @@
+include ../mixins/post
+include ../mixins/comment
+include ../mixins/header
+include ../mixins/head
+
+//- The posts or comments of the Reddit account the reader writes as, newest
+//- first, which the header's karma links. listing is "submitted" or
+//- "comments", as on old reddit's user pages.
+- var viewQuery = query.view === 'card' ? 'card' : 'compact'
+- var commentsListing = listing === 'comments'
+//- old reddit numbers posts across pages through the count parameter.
+- var rankStart = query.count || 0
+- var rankDigits = String(rankStart + items.length).length
+- var scoreChars = Math.max(3, ...items.filter((item) => item.kind === 't3').map((item) => fmtscore(item.data.score === undefined ? item.data.ups : item.data.score).length))
+- var listingHref = (name) => `/user/${account}/${name}?view=${viewQuery}`
+- var tabs = [{ label: 'comments', href: listingHref('comments'), selected: commentsListing }, { label: 'submitted', href: listingHref('submitted'), selected: !commentsListing }]
+
+doctype html
+html
+  +head(commentsListing ? `comments by ${account}` : `posts by ${account}`)
+  body(data-theme=user.themePreference)
+    main#content
+      +header(user, { name: account, href: listingHref(listing), tabs })
+      div.page-content
+        div.hero.feed-hero
+          div.m-feed-title.m-only #{commentsListing ? 'Your comments' : 'Your posts'}
+        div#posts-container(style=`--rank-digits:${rankDigits};--score-chars:${scoreChars}`)
+          each item, index in items
+            if item.kind === 't1'
+              +listedComment(item.data, viewQuery)
+            else
+              +post(item.data, currentUrl, rankStart + index + 1)
+          if !items.length
+            p.search-message
+              if rankStart
+                | Nothing more.
+              else
+                | No #{commentsListing ? 'comments' : 'posts'} yet.
+
+        if after
+          div.footer
+            div.footer-item
+              span.d-only view more:
+              a(href=`/user/${account}/${listing}?${encodeQueryParams({ view: viewQuery, after: after, count: rankStart + items.length })}`)
+                span.m-only next ⟶
+                span.d-only next ›
