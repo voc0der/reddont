@@ -1,5 +1,6 @@
 include ../mixins/header
 include ../mixins/head
+include ../mixins/mobile
 
 - var viewQuery = query && query.view ? query.view : 'compact'
 - var sortQuery = query && query.sort ? query.sort + (query.t ? '&t=' + query.t : '') : 'hot'
@@ -13,7 +14,7 @@ html
       div.hero
         div.subs-header
           h1 subscriptions
-          button.add-bulk-btn(onclick="toggleBulkAdd()" title="Bulk add subscriptions") ++
+          button.add-bulk-btn(type="button" onclick="toggleBulkAdd()" aria-controls="bulk-add-container" aria-expanded="false") Bulk add
 
         // Bulk add section (initially hidden)
         div#bulk-add-container(style="display: none;")
@@ -25,11 +26,10 @@ html
             button#bulk-clear-btn(onclick="clearBulkAdd()") Clear
           div#bulk-feedback
 
-        // Search/filter bar and controls
+        // Search/filter bar
         if subs && subs.length > 0
           div.subs-controls
-            input#subs-filter(type="text" placeholder="Filter subscriptions..." oninput="filterSubs()")
-            button.danger-btn(onclick="confirmUnsubscribeAll()") Unsubscribe All
+            input#subs-filter(type="text" placeholder="Filter subscriptions..." aria-label="Filter subscriptions" oninput="filterSubs()")
 
         // Subscriptions list
         div#subs-list
@@ -39,14 +39,24 @@ html
                 - var subreddit = s.subreddit
                 - var isSubbed = true
                 div.sub-title(data-subreddit=subreddit)
+                  +subAvatar(subreddit)
                   h4
                     a(href=`/r/${subreddit}?sort=${sortQuery}&view=${viewQuery}`)
                       | r/#{subreddit}
-                  div#button-container
+                  div#button-container.d-only
                     if isSubbed
                       button(onclick=`toggleSub('${subreddit}')` id=`thinger_${subreddit}`) unsubscribe
                     else
                       button(onclick=`toggleSub('${subreddit}')` id=`thinger_${subreddit}`) subscribe
+                  //- Phones get the community page's Joined toggle; leaving
+                  //- one by mistake is a tap away from undoing.
+                  span.m-only
+                    +joinButton(subreddit, isSubbed, 'small')
           else
             p.empty-state No subscriptions yet.
               a(href="/sub-search") Search for subreddits
+
+        //- Below the list, away from the filter, since it can't be undone.
+        if subs && subs.length > 0
+          div.subs-danger
+            button.danger-btn(type="button" onclick="confirmUnsubscribeAll()") Unsubscribe All

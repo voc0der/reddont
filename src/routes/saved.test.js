@@ -96,8 +96,8 @@ describe("saving", () => {
 		expect(feed).toContain('data-save-label="save" data-saved-label="unsave" onclick="toggleSave(this)">save</button>');
 		expect(feed).toContain('<span class="save-label">Save</span>');
 		expect(feed).toMatch(/<a class="account-link" href="\/dashboard\?view=card">saver<\/a><span class="separator d-only" aria-hidden="true">\|<\/span><a class="d-only" href="\/saved\?view=card">saved<\/a>/);
-		// The phone drawer and account menu link the page too.
-		expect(feed.match(/href="\/saved\?view=card"/g)).toHaveLength(3);
+		// The phone account menu links the page too.
+		expect(feed.match(/href="\/saved\?view=card"/g)).toHaveLength(2);
 
 		expect(saveControls(await page("/comments/a"))).toEqual(["t3_a:0", "t1_c1:0"]);
 	});

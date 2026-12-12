@@ -103,12 +103,11 @@ script(defer).
   // Toggle bulk add section visibility
   function toggleBulkAdd() {
     const bulkContainer = document.getElementById('bulk-add-container');
-    if (bulkContainer.style.display === 'none') {
-      bulkContainer.style.display = 'block';
-      document.getElementById('bulk-input').focus();
-    } else {
-      bulkContainer.style.display = 'none';
-    }
+    const open = bulkContainer.style.display === 'none';
+    bulkContainer.style.display = open ? 'block' : 'none';
+    const toggle = document.querySelector('.add-bulk-btn');
+    if (toggle) toggle.setAttribute('aria-expanded', String(open));
+    if (open) document.getElementById('bulk-input').focus();
   }
 
   // Parse pasted content and create tags

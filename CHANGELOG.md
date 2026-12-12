@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- On a phone, the navigation drawer lists your subscriptions under **Home**,
+  **Popular**, and **All**, so opening a community no longer goes through the
+  subscriptions page. Each shows its initial on a color, the page you're on
+  is highlighted, and **Edit** opens the subscriptions page. With more than
+  ten, a filter and **Recent**, the five you visited last in this browser,
+  join the list. Search and the account links left the drawer; they're the
+  header's search button and **⋯** menu
+- On the subscriptions page, **++** is now **Bulk add**, and **Unsubscribe
+  All** sits below the list rather than beside the filter. On a phone, each
+  community ends its row with the **Joined** toggle from its own page
+
 ## [0.2.3] - 2026-12-12
 
 ### Added

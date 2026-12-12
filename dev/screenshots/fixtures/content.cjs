@@ -80,18 +80,22 @@ const comments = [
 
 const listing = (children) => ({ kind: "Listing", data: { after: null, before: null, children } });
 
+// The gallery's bearer token sends reddont to oauth.reddit.com, which serves
+// Reddit's JSON without the .json extension that www.reddit.com needs.
+const UPSTREAMS = new Set(["https://www.reddit.com", "https://oauth.reddit.com"]);
+
 function responseFor(url) {
-	if (url.origin !== "https://www.reddit.com") throw new Error(`Unmocked upstream origin: ${url.origin}`);
-	const path = decodeURIComponent(url.pathname);
-	const about = path.match(/^\/r\/([^/]+)\/about\.json$/);
+	if (!UPSTREAMS.has(url.origin)) throw new Error(`Unmocked upstream origin: ${url.origin}`);
+	const path = decodeURIComponent(url.pathname).replace(/\.json$/, "");
+	const about = path.match(/^\/r\/([^/]+)\/about$/);
 	if (about) return { kind: "t5", data: community(about[1]) };
-	const thread = path.match(/^\/comments\/([a-z0-9]+)\.json$/);
+	const thread = path.match(/^\/comments\/([a-z0-9]+)$/);
 	if (thread) {
 		const post = posts.find(({ data }) => data.id === thread[1]);
 		if (!post) throw new Error(`Unknown fixture post: ${thread[1]}`);
 		return [listing([post]), listing(comments)];
 	}
-	const feed = path.match(/^\/r\/([^/]+)\/(hot|new|top|best|rising|controversial)\.json$/);
+	const feed = path.match(/^\/r\/([^/]+)\/(hot|new|top|best|rising|controversial)$/);
 	if (feed) {
 		const names = feed[1].toLowerCase().split("+");
 		return listing(names.includes("all") || names.includes("popular") ? posts : posts.filter(({ data }) => names.includes(data.subreddit.toLowerCase())));

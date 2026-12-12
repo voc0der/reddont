@@ -2482,6 +2482,10 @@ main#content > .hero .sub-title :is(h3, h4) {
   margin-bottom: 1rem;
 }
 
+.subs-danger {
+  margin-top: 1rem;
+}
+
 #bulk-add-container,
 .dashboard-fieldset {
   border: 1px solid var(--o-box-border);

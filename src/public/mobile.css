@@ -309,6 +309,7 @@ details[open] > .m-icon-btn {
   max-width: 85vw;
   padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--r-bg);
   animation: m-drawer-in 0.18s ease-out;
 }
@@ -342,11 +343,101 @@ details[open] > .m-icon-btn {
   background: var(--r-menu-hover);
 }
 
+/* The page being read. */
+.m-drawer-item[aria-current="page"] {
+  background: var(--r-menu-hover);
+  font-weight: 600;
+}
+
 .m-drawer-rule {
   height: 0;
   margin: 12px 16px;
   border: 0;
   border-top: 1px solid var(--r-border-weak);
+}
+
+/* Recent and the filter wait for head.pug's script; the filter hides the
+   subscriptions that don't match. */
+.m-drawer-panel [hidden] {
+  display: none;
+}
+
+.m-drawer-recent {
+  margin-bottom: 12px;
+}
+
+.m-drawer-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.m-drawer-heading {
+  margin: 0;
+  padding: 8px 24px;
+  color: var(--r-text-weak);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+.m-drawer-edit,
+.m-drawer-edit:visited {
+  margin-right: 8px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  color: var(--r-link);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.m-drawer-edit:active {
+  background: var(--r-menu-hover);
+}
+
+.m-drawer-filter {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  height: 36px;
+  margin: 4px 16px 8px;
+  padding: 0 14px;
+}
+
+.m-drawer-sub-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-drawer-empty {
+  margin: 0;
+  padding: 4px 24px 8px;
+  color: var(--r-text-weak);
+}
+
+/* A community's initial (subAvatar.pug), in the drawer and on the
+   subscriptions page. In the drawer it takes the feed icons' 20px column. */
+.m-sub-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.m-drawer-item .m-sub-avatar {
+  margin: 0 -2px;
 }
 
 /* ---------- dropdown menus ---------- */
@@ -2385,4 +2476,44 @@ hr {
 .sub-title a:visited {
   color: var(--r-text-strong);
   text-decoration: none;
+}
+
+/* Subscriptions page: Bulk add beside the title, a row per community with
+   its Joined toggle at the end, and Unsubscribe All below the list. */
+.subs-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.hero .subs-header h1 {
+  margin: 0;
+}
+
+.subs-header .add-bulk-btn {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+#subs-list .sub-title {
+  min-height: 48px;
+}
+
+#subs-list .sub-title h4 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subs-danger {
+  margin-top: 24px;
 }

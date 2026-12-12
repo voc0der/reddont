@@ -1,0 +1,16 @@
+//- A community's initial on a color picked from its name, for phone lists
+//- that know only the name: the navigation drawer and the subscriptions
+//- page. Every color keeps the white initial at 4.5:1 or better.
+-
+  var subAvatarColors = ['#b91c1c', '#c2410c', '#a16207', '#15803d', '#0f766e', '#0369a1', '#4338ca', '#7e22ce', '#be185d', '#475569']
+  // FNV-1a: a multiply-by-31 hash, taken modulo 10, is little more than
+  // the sum of the letters and crowds names onto a few colors.
+  function subAvatarColor(name) {
+    var hash = 0x811c9dc5;
+    var s = String(name || '').toLowerCase();
+    for (var i = 0; i < s.length; i++) hash = Math.imul(hash ^ s.charCodeAt(i), 0x01000193) >>> 0;
+    return subAvatarColors[hash % subAvatarColors.length];
+  }
+
+mixin subAvatar(name)
+  span.m-sub-avatar.m-only(aria-hidden="true" style=`background-color:${subAvatarColor(name)}`) #{String(name).charAt(0).toUpperCase()}

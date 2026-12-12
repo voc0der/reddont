@@ -72,7 +72,7 @@ browsing. To give every user an app, set
 
 ## 5. Build your home feed
 
-Open **subs**, use **++** to add community names, or subscribe from a
+Open **subs**, use **Bulk add** to add community names, or subscribe from a
 community's page. Home combines your subscriptions. With none saved, it
 falls back to the all feed.
 

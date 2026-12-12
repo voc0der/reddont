@@ -58,8 +58,13 @@ reddont on desktop and on a phone, with fictional posts, accounts, and illustrat
 </figure>
 
 <figure markdown="span">
-[![Six subscriptions with filtering and unsubscribe controls on a phone](assets/screenshots/phone-subscriptions.png){ width="780" height="1688" loading="lazy" }](assets/screenshots/phone-subscriptions.png)
-<figcaption>Your subscriptions, wherever you read</figcaption>
+[![The phone's navigation drawer open over a community, listing Home, Popular, All, and six subscriptions with the current one highlighted](assets/screenshots/phone-navigation.png){ width="780" height="1688" loading="lazy" }](assets/screenshots/phone-navigation.png)
+<figcaption>Every subscription a tap away</figcaption>
+</figure>
+
+<figure markdown="span">
+[![Six subscriptions on a phone, each with a Joined toggle, under a filter and a Bulk add button](assets/screenshots/phone-subscriptions.png){ width="780" height="1688" loading="lazy" }](assets/screenshots/phone-subscriptions.png)
+<figcaption>Manage your subscriptions, wherever you read</figcaption>
 </figure>
 
 </div>
