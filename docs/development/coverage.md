@@ -1,6 +1,6 @@
 # Test coverage
 
-[![JavaScript line coverage](https://img.shields.io/badge/coverage-91.84%25-brightgreen)](../assets/coverage-summary.json)
+[![JavaScript line coverage](https://img.shields.io/badge/coverage-98.52%25-brightgreen)](../assets/coverage-summary.json)
 
 The README's **coverage** badge reports JavaScript line coverage from the Bun
 test suite.
@@ -64,8 +64,10 @@ The inventory includes every `.js`, `.cjs`, and `.mjs` application file under
 | Dependencies, build output, and `dev/` tooling | Third-party, generated, or development-only code. |
 
 Standalone browser scripts in `src/public/` **are included**, even when they
-have zero hits. Unit tests run the service worker and the comment loader,
-`comments.js`, with stand-ins for the browser features they use. The separate
+have zero hits. Unit tests run each of them with stand-ins for the browser
+features it uses: the service worker, the comment loader (`comments.js`), voting
+(`votes.js`), and replying and editing in place (`replies.js`, `edits.js`). The
+last two run on a small fake DOM, `src/test-support/fake-dom.cjs`. The separate
 Playwright harness is not part of this calculation, so its browser activity
 does not contribute to the badge.
 
