@@ -43,6 +43,7 @@ const {
 	normalizeRedditAuthPrimary,
 	serializeRedditAuthHeaders,
 } = require("../redditAuth");
+const { getRedditAccount } = require("../redditAccount");
 const { normalizeRedditAppId } = require("../redditOAuth");
 
 const router = express.Router();
@@ -569,11 +570,10 @@ router.get("/comments/:id", authenticateToken, async (req, res) => {
 		sort: commentSort(req.query.sort),
 	};
 	const redditRequestOptions = getRedditRequestOptions(req.user);
-	const response = await G.getSubmissionComments(
-		id,
-		params,
-		redditRequestOptions,
-	);
+	const [response, redditAccount] = await Promise.all([
+		G.getSubmissionComments(id, params, redditRequestOptions),
+		getRedditAccount(req.redditWriteCredential),
+	]);
 	if (!response) {
 		return res
 			.status(502)
@@ -586,6 +586,7 @@ router.get("/comments/:id", authenticateToken, async (req, res) => {
 	res.render("comments", {
 		data,
 		isSubbed,
+		redditAccount,
 		user: req.user,
 		from: req.query.from,
 		query: req.query,
@@ -608,12 +609,10 @@ router.post("/comments/:id/more", authenticateToken, async (req, res) => {
 	}
 	const children = [...new Set(rawChildren.split(","))];
 	const sort = commentSort(req.body.sort);
-	const things = await G.getMoreComments(
-		id,
-		children.slice(0, MORE_COMMENTS_LIMIT),
-		sort,
-		getRedditRequestOptions(req.user),
-	);
+	const [things, redditAccount] = await Promise.all([
+		G.getMoreComments(id, children.slice(0, MORE_COMMENTS_LIMIT), sort, getRedditRequestOptions(req.user)),
+		getRedditAccount(req.redditWriteCredential),
+	]);
 	if (!things) return res.status(502).send("Unable to load comments. Please try again.");
 	const comments = expandMoreComments(things, {
 		children,
@@ -626,6 +625,7 @@ router.post("/comments/:id/more", authenticateToken, async (req, res) => {
 		comments,
 		parent_id: id,
 		commentSort: sort,
+		redditAccount,
 		depth: inline ? Math.max(0, Math.min(1000, Math.floor(Number(req.body.depth)) || 0)) : 0,
 		user: req.user,
 		...commonRenderOptions,
@@ -654,12 +654,10 @@ router.get(
 			sort: commentSort(req.query.sort),
 		};
 		const redditRequestOptions = getRedditRequestOptions(req.user);
-		const response = await G.getSingleCommentThread(
-			parent_id,
-			child_id,
-			params,
-			redditRequestOptions,
-		);
+		const [response, redditAccount] = await Promise.all([
+			G.getSingleCommentThread(parent_id, child_id, params, redditRequestOptions),
+			getRedditAccount(req.redditWriteCredential),
+		]);
 		// Reddit answers 404 here for comments with the 13-character IDs it
 		// introduced on 2026-10-21, so offer the thread on Reddit itself.
 		if (!response) {
@@ -673,6 +671,7 @@ router.get(
 			comments,
 			parent_id,
 			commentSort: params.sort,
+			redditAccount,
 			user: req.user,
 			...commonRenderOptions,
 		});
@@ -1854,11 +1853,14 @@ router.get("/offline", (req, res) => {
 
 module.exports = router;
 
+// Listings entity-escape text sources as well as HTML. The sources are
+// decoded for edit, which opens with the text as written.
 function unescape_submission(response) {
 	const post = response.submission.data;
 	const comments = response.comments;
 
 	unescapeSelfText(post);
+	if (typeof post.selftext === "string") post.selftext = he.decode(post.selftext);
 	comments.forEach(unescape_comment);
 
 	return { post, comments };
@@ -1867,6 +1869,9 @@ function unescape_submission(response) {
 function unescape_comment(comment) {
 	if (comment.data.body_html) {
 		comment.data.body_html = he.decode(comment.data.body_html);
+	}
+	if (typeof comment.data.body === "string") {
+		comment.data.body = he.decode(comment.data.body);
 	}
 	if (comment.data.replies) {
 		if (comment.data.replies.data) {

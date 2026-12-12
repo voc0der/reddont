@@ -155,7 +155,14 @@ token, uncheck **Read-only**, and choose **Save Preferences**.
   another. Locked and archived posts don't show the box.
 - Choose **reply** on a comment to open a reply box under it, write your
   response, and select **Reply**. Your reply appears under the comment.
+- Your own posts and comments show **edit** and **delete**; on a phone they
+  are in the post's or comment's **⋯** menu. **edit** opens your text in a box
+  in its place: change it and select **Save**, or **Cancel** to keep it. Only
+  text posts can be edited, and archived posts and comments can't. **delete**
+  asks you to confirm, then deletes the post or comment on Reddit. Deleting
+  can't be undone.
 
 Posts, votes, comments, and replies appear under the Reddit account you
-supplied.
+supplied, and **edit** and **delete** appear only on that account's posts and
+comments.
 Check **Read-only** again to turn off these actions.

@@ -19,10 +19,30 @@ const post = {
 		url: "https://www.reddit.com/r/test/comments/post1/discussion/",
 	},
 };
+// The account every saved credential signs in as writes the comment, so it
+// offers edit and delete. Listings entity-escape the text's source too.
 const comment = { kind: "t1", data: {
-	id: "c1", parent_id: "t3_post1", author: "reader", body_html: "&lt;p&gt;Fixture comment&lt;/p&gt;",
+	id: "c1", name: "t1_c1", parent_id: "t3_post1", author: "reader", body_html: "&lt;p&gt;Fixture comment&lt;/p&gt;",
+	body: "Fixture comment &amp; source",
 	permalink: "/r/test/comments/post1/discussion/c1/", ups: 3, score: 3, likes: false,
 } };
+// A text post of that account's.
+const ownPost = { kind: "t3", data: {
+	...post.data, id: "mine1", name: "t3_mine1", author: "reader", title: "My own post",
+	selftext: "Original &lt;text&gt;", selftext_html: "&lt;div class=&quot;md&quot;&gt;&lt;p&gt;Original&lt;/p&gt;&lt;/div&gt;",
+	permalink: "/r/test/comments/mine1/my_own_post/",
+} };
+// Text saved by /api/editusertext, by fullname, which /api/info then lists.
+const edited = new Map();
+function editedThing(name) {
+	const thing = name === "t1_c1" ? comment : name === "t3_mine1" ? ownPost : null;
+	const text = edited.get(name);
+	if (!thing || text === undefined) return thing;
+	const html = `<div class="md"><p>${escapeHtml(text)}</p>\n</div>`;
+	return { ...thing, data: { ...thing.data, ...(thing.kind === "t1"
+		? { body: escapeHtml(text), body_html: escapeHtml(html) }
+		: { selftext: escapeHtml(text), selftext_html: text ? escapeHtml(html) : null }) } };
+}
 const escapeHtml = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // oauth.reddit.com sends back the whole new comment, its body as HTML since
 // writes ask for raw_json, and its parent the thing it answers. Replies saying
@@ -66,15 +86,33 @@ globalThis.fetch = async (input, options) => {
 			: Response.json({ access_token: `token-for-${app}`, token_type: "bearer", expires_in: 86400, scope: "*" });
 	}
 	if (url.pathname === "/api/me.json") {
-		return Response.json({ data: { modhash: headers.Cookie === "reddit_session=expired" ? "" : "fixture-modhash" } });
+		if (headers.Cookie === "reddit_session=expired") return Response.json({ data: { modhash: "" } });
+		return Response.json({ data: { modhash: "fixture-modhash", name: "reader" } });
 	}
-	if (["/api/submit", "/api/vote", "/api/comment"].includes(url.pathname)) {
+	if (url.pathname === "/api/v1/me") {
+		if (headers.Authorization === "Bearer expired") return new Response(null, { status: 401 });
+		return Response.json({ name: "reader" });
+	}
+	if (["/api/submit", "/api/vote", "/api/comment", "/api/del", "/api/editusertext"].includes(url.pathname)) {
 		if (headers.Authorization === "Bearer expired") return new Response(null, { status: 401 });
 		if (headers.Authorization === "Bearer redirect") return Response.redirect("https://www.reddit.com/login", 307);
 		if (headers.Authorization === "Bearer limited") return Response.json({ json: { errors: [["RATELIMIT", "Try later", ""]] } });
 		if (headers.Authorization === "Bearer unavailable") return new Response("Unavailable", { status: 503 });
 		if (headers.Authorization === "Bearer unexpected") return Response.json({ message: "unexpected" });
-		if (url.pathname === "/api/vote") return Response.json({});
+		if (url.pathname === "/api/vote" || url.pathname === "/api/del") return Response.json({});
+		// oauth.reddit.com sends the edited thing back whole; old reddit its
+		// fullname and markup, as for a new comment.
+		if (url.pathname === "/api/editusertext") {
+			edited.set(body.thing_id, body.text);
+			const thing = editedThing(body.thing_id);
+			const markup = `<div class="md"><p>${escapeHtml(body.text)}</p></div>`;
+			const sent = headers.Cookie
+				? { kind: thing.kind, data: { id: body.thing_id, content: markup, contentHTML: markup, contentText: body.text } }
+				: { ...thing, data: { ...thing.data, ...(thing.kind === "t1"
+					? { body: body.text, body_html: `<div class="md"><p>${escapeHtml(body.text)}</p>\n</div>` }
+					: { selftext: body.text, selftext_html: body.text ? `<div class="md"><p>${escapeHtml(body.text)}</p>\n</div>` : null }) } };
+			return Response.json({ json: { errors: [], data: { things: [sent] } } });
+		}
 		const reply = headers.Cookie ? oldRedditReply : newReply;
 		const data = url.pathname === "/api/submit" ? { id: "newpost" } : { things: [reply(body.text, body.thing_id)] };
 		return Response.json({ json: { errors: [], data } });
@@ -88,6 +126,9 @@ globalThis.fetch = async (input, options) => {
 					`<div id="siteTable">${children.map(({ data }) => `<div class="thing" data-fullname="${data.name}"></div>`).join("")}</div>`,
 					{ headers: { "content-type": "text/html; charset=UTF-8" } },
 				);
+	if (/^\/api\/info(\.api)?$/.test(url.pathname) && ["t1_c1", "t3_mine1"].includes(url.searchParams.get("id"))) {
+		return listing([editedThing(url.searchParams.get("id"))]);
+	}
 	if (url.pathname === "/api/info.api" && url.searchParams.get("id") === "t1_newreply") {
 		if (replyReadBlocked) return new Response("<body>Blocked</body>", { status: 403, headers: { "content-type": "text/html" } });
 		return listing(listedReply ? [listedReply] : []);
@@ -107,6 +148,9 @@ globalThis.fetch = async (input, options) => {
 			const shut = { ...post, data: { ...post.data, id: `${closed}1`, name: `t3_${closed}1`, [closed]: true } };
 			return Response.json([{ data: { children: [shut] } }, { data: { children: [comment] } }]);
 		}
+	}
+	if (url.pathname.startsWith("/comments/mine1")) {
+		return Response.json([{ data: { children: [editedThing("t3_mine1")] } }, { data: { children: [comment] } }]);
 	}
 	if (url.pathname.startsWith("/comments/")) return Response.json([{ data: { children: [post] } }, { data: { children: [comment] } }]);
 	return listing([post]);

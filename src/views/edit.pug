@@ -1,0 +1,32 @@
+include ../mixins/header
+include ../mixins/head
+
+//- Edit or delete the reader's own post, or, with commentId, comment. These
+//- pages serve readers without scripts; edits.js does the same in place.
+- var thing = commentId ? 'comment' : 'post'
+- var path = commentId ? `${postId}/${commentId}` : postId
+- var back = commentId ? `/comments/${postId}/comment/${commentId}` : `/comments/${postId}`
+- var heading = deleting ? `Delete ${thing}` : `Edit ${thing}`
+doctype html
+html
+  +head(heading)
+  body(data-theme=user.themePreference)
+    main#content
+      +header(user)
+      div.hero
+        h1 #{heading}
+        if error
+          p.dashboard-error-message(role="alert") #{error}
+        a(href=back) View #{thing}
+        if deleting
+          p Delete this #{thing} on Reddit? This cannot be undone.
+          form.reddit-composer(action=`/reddit/delete/${path}` method="post")
+            input(type="hidden" name="_csrf" value=csrfToken)
+            button.danger-btn(type="submit") Delete #{thing}
+        else
+          form.reddit-composer(action=`/reddit/edit/${path}` method="post")
+            input(type="hidden" name="_csrf" value=csrfToken)
+            div.text-field
+              label(for="post-body") #{commentId ? 'Comment' : 'Text'}
+              textarea#post-body(name="text" rows="6" maxlength=(commentId ? 10000 : 40000) required=Boolean(commentId))= text
+            button(type="submit") Save

@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Edit and delete your own posts and comments. With Read-only unchecked, the
+  posts and comments of the Reddit account your credential signs in to show
+  **edit** and **delete** (in the **⋯** menu on a phone). **edit** opens the
+  text in a box in its place and saves it to Reddit; only text posts can be
+  edited, and archived posts and comments can't. **delete** asks first. Without
+  JavaScript both open a page that does the same. reddont asks Reddit which
+  account a credential belongs to once an hour, beside the page's own request,
+  so a bearer token now also needs the `identity` scope to show these, and
+  `edit` to use them
+
 ### Fixed
 
 - Merging a pull request labeled `nightly` builds the `nightly` image again.

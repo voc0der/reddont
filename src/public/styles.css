@@ -2005,8 +2005,11 @@ button {
 }
 
 /* Cancel hides a comment's reply form, keeping the draft; each layout
-   styles the form itself. */
-form.inline-reply[hidden] {
+   styles the form itself. Editing hides the text it replaces. */
+form.inline-reply[hidden],
+form.inline-edit[hidden],
+.comment-body[hidden],
+.self-text[hidden] {
   display: none;
 }
 

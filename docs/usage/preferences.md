@@ -43,8 +43,10 @@ Saving with the field empty keeps the stored credential; **Clear saved Reddit
 credential** removes it.
 
 Writes use the session cookie or bearer token saved on your reddont account.
-A bearer token needs Reddit's `submit` scope for posts and replies and `vote`
-for votes. Shared credentials and app-only tokens are available for reading only.
+A bearer token needs Reddit's `submit` scope for posts and replies, `vote` for
+votes, `edit` to edit and delete, and `identity` so reddont knows which posts
+and comments are yours. Shared credentials and app-only tokens are available
+for reading only.
 See [posting, voting, and replying](browsing.md#post-vote-and-reply).
 
 ### Reddit OAuth app

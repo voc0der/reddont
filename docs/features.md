@@ -25,7 +25,7 @@ See [browsing and subscriptions](usage/browsing.md).
 - High-resolution thumbnails that can be disabled to reduce bandwidth.
 - Installable Progressive Web App with an offline fallback page.
 - Per-user Reddit cookie or bearer-token settings for upstream requests.
-- Read-only by default, with optional [posting, voting, and replies](usage/browsing.md#post-vote-and-reply) using your own Reddit account.
+- Read-only by default, with optional [posting, voting, replies, and editing or deleting your own posts and comments](usage/browsing.md#post-vote-and-reply) using your own Reddit account.
 
 See [preferences and credentials](usage/preferences.md) and
 [installing the app](usage/pwa.md).

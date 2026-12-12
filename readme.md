@@ -6,7 +6,7 @@
 [![Since](https://img.shields.io/badge/since-12%2F08%2F2024-2563EB?style=flat-square&logo=github&logoColor=white)](https://github.com/voc0der/reddont)
 [![Version](https://img.shields.io/docker/v/voc0der/reddont?sort=semver&style=flat-square&logo=docker)](https://hub.docker.com/r/voc0der/reddont/tags)
 [![Build](https://img.shields.io/github/actions/workflow/status/voc0der/reddont/publish-docker.yml?branch=main&label=build&style=flat-square&logo=githubactions)](https://github.com/voc0der/reddont/actions/workflows/publish-docker.yml)
-[![Coverage](https://img.shields.io/badge/coverage-95.30%25-brightgreen?style=flat-square&logo=javascript)](docs/development/coverage.md)
+[![Coverage](https://img.shields.io/badge/coverage-91.43%25-brightgreen?style=flat-square&logo=javascript)](docs/development/coverage.md)
 [![Issues](https://img.shields.io/github/issues/voc0der/reddont?style=flat-square&logo=github)](https://github.com/voc0der/reddont/issues)
 [![Docker Pulls](https://img.shields.io/docker/pulls/voc0der/reddont?label=pulls&style=flat-square&logo=docker)](https://hub.docker.com/r/voc0der/reddont)
 [![Image Size](https://img.shields.io/docker/image-size/voc0der/reddont?sort=date&label=size&style=flat-square&logo=docker)](https://hub.docker.com/r/voc0der/reddont)

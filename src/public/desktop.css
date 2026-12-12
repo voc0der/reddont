@@ -1717,6 +1717,12 @@ body[data-theme="light"] .linkflairlabel.is-dark {
   line-height: 2rem;
 }
 
+/* Editing the reader's own post replaces its text, in the same place. */
+.post-hero > .inline-edit {
+  grid-area: body;
+  margin: 0.6rem 0 0.4rem;
+}
+
 .comments-container {
   width: auto;
   margin: 0;
@@ -1903,8 +1909,10 @@ main#content > .comments-container > a {
   padding: 0.1rem 0 0.4rem;
 }
 
-/* The form a comment's "reply" link opens under it. */
-.inline-reply {
+/* The form a comment's "reply" link opens under it, and the one "edit"
+   opens in place of the reader's own text. */
+.inline-reply,
+.inline-edit {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1914,7 +1922,8 @@ main#content > .comments-container > a {
   margin: 0.2rem 0 0.8rem;
 }
 
-.inline-reply textarea {
+.inline-reply textarea,
+.inline-edit textarea {
   width: 100%;
   min-height: 10rem;
   margin: 0;
@@ -1936,7 +1945,8 @@ main#content > .comments-container > a {
   gap: 0.5rem;
 }
 
-.inline-reply button {
+.inline-reply button,
+.inline-edit button {
   padding: 0.2rem 0.8rem;
   border: 1px solid var(--o-btn-border);
   border-radius: 0.3rem;
