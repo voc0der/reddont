@@ -2362,6 +2362,14 @@ button {
   font-weight: 600;
 }
 
+/* Buttons whose action can't be undone, such as the dashboard's Delete all
+   and the subscriptions page's Unsubscribe All, stay red as styles.css
+   makes them; the rule above would turn them into pills. */
+.danger-btn {
+  background: var(--error-text-color);
+  color: #ffffff;
+}
+
 hr {
   border: 0;
   border-top: 1px solid var(--r-border-weak);

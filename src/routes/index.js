@@ -44,6 +44,7 @@ const {
 	serializeRedditAuthHeaders,
 } = require("../redditAuth");
 const { getRedditAccount } = require("../redditAccount");
+const { MAX_TEXT_LENGTH: CLEANUP_TEXT_LENGTH, cleanupStatus } = require("../redditCleanup");
 const { normalizeRedditAppId } = require("../redditOAuth");
 
 const router = express.Router();
@@ -892,6 +893,10 @@ router.get("/dashboard", authenticateToken, async (req, res) => {
 	}
 
 	res.render("dashboard", {
+		cleanup: cleanupStatus(req.user.id),
+		cleanupTextLength: CLEANUP_TEXT_LENGTH,
+		// Named in Delete all's and Edit all's prompts.
+		redditAccount: await getRedditAccount(req.redditWriteCredential),
 		instanceReadOnly: instanceReadOnly(),
 		invites,
 		isAdmin,

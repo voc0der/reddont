@@ -26,6 +26,7 @@ See [browsing and subscriptions](usage/browsing.md).
 - Installable Progressive Web App with an offline fallback page.
 - Per-user Reddit cookie or bearer-token settings for upstream requests.
 - Read-only by default, with optional [posting, voting, replies, and editing or deleting your own posts and comments](usage/browsing.md#post-vote-and-reply) using your own Reddit account.
+- [Delete or edit all of a burner account's posts](usage/preferences.md#delete-or-edit-all-your-posts), and optionally its comments, from the dashboard.
 
 See [preferences and credentials](usage/preferences.md) and
 [installing the app](usage/pwa.md).

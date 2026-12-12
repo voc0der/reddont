@@ -42,6 +42,17 @@ describe("old reddit pages", () => {
 		expect(page.after).toBe("t3_also");
 	});
 
+	test("list a user's comments in order with the next page, for Delete all and Edit all", async () => {
+		const page = await readListingPage(`<div id="siteTable" class="sitetable linklisting">
+			<div class=" thing id-t1_newer comment" data-fullname="t1_newer" data-type="comment" data-subreddit-fullname="t5_linux"></div>
+			<div class=" thing id-t1_older comment" data-fullname="t1_older" data-type="comment"></div>
+			<div class="nav-buttons"><span class="next-button"><a href="https://old.reddit.com/user/someone/comments/?count=25&amp;after=t1_older" rel="nofollow next">next &rsaquo;</a></span></div>
+		</div>`);
+
+		expect(page.names).toEqual(["t1_newer", "t1_older"]);
+		expect(page.after).toBe("t1_older");
+	});
+
 	test("read an empty listing as no posts and no next page", async () => {
 		const empty = '<div id="siteTable" class="sitetable linklisting"><p id="noresults" class="error">there doesn\'t seem to be anything here</p></div>';
 
@@ -58,7 +69,7 @@ describe("old reddit pages", () => {
 		expect(await readListingPage("")).toBeNull();
 
 		const odd = await readListingPage(`<div id="siteTable">
-			<div class="thing" data-fullname="t1_comment"></div>
+			<div class="thing" data-fullname="t2_account"></div>
 			<div class="thing" data-fullname="t3_ok" data-subreddit-fullname="bogus"></div>
 			<div class="thing" data-fullname="t3_bad name"></div>
 			<a rel="next" href="/r/x/?after=javascript:alert(1)">next</a>

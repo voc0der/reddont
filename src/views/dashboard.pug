@@ -126,6 +126,88 @@ html
 
           button(type="submit" style="margin-top: 20px;") Save Preferences
 
+        //- Delete all and Edit all (src/redditCleanup.js). They use the same
+        //- write credential as posting, so they need Read-only unchecked.
+        - var cleanupRunning = cleanup && cleanup.state === 'running'
+        fieldset#reddit-cleanup.dashboard-fieldset.danger-zone
+          legend delete or edit all reddit posts - burner account only
+          p.dashboard-help
+            | Deletes, or replaces the text of, every post #{redditAccount ? `u/${redditAccount}` : 'your Reddit account'} made on Reddit, and every comment too if you include them. They go one at a time, with your own session cookie or bearer token. Edit all leaves link posts and archived posts as they are. Reddit lists only the newest 1,000 posts and 1,000 comments; Delete all lists again as it goes to reach older ones. This cannot be undone.
+          if cleanup
+            p#cleanup-status.dashboard-help(role="status" data-running=(cleanupRunning ? '1' : false))= cleanup.summary
+          if !canWrite
+            p.dashboard-help
+              if instanceReadOnly
+                | The administrator has locked this instance to read-only.
+              else
+                | Uncheck Read-only and save your own session cookie or bearer token to use these.
+          form#cleanup-form(action="/reddit/cleanup" method="POST" data-account=(redditAccount || false))
+            input(type="hidden" name="_csrf" value=csrfToken)
+            input(type="hidden" name="confirmed" value="")
+            label(for="cleanup-include-comments")
+              input#cleanup-include-comments(type="checkbox" name="includeComments" value="1")
+              | &nbsp;Include my comments
+            label(for="cleanup-text") Replacement text, for Edit all
+            textarea#cleanup-text.dashboard-textarea(name="text" rows="3" maxlength=cleanupTextLength autocomplete="off" aria-describedby="cleanup-text-help")
+            p#cleanup-text-help.dashboard-help
+              | Edit all puts this text in place of each one's text.
+            div.cleanup-actions
+              button.danger-btn(type="submit" name="action" value="delete" disabled=(!canWrite || cleanupRunning)) Delete all reddit posts
+              button.danger-btn(type="submit" name="action" value="edit" disabled=(!canWrite || cleanupRunning)) Edit all reddit posts
+          if cleanupRunning && canWrite
+            form#cleanup-stop(action="/reddit/cleanup/stop" method="POST")
+              input(type="hidden" name="_csrf" value=csrfToken)
+              button(type="submit") Stop
+          script.
+            (function () {
+              var form = document.getElementById('cleanup-form');
+              // Browsers without event.submitter say which button through its click.
+              var clicked;
+              form.addEventListener('click', function (event) {
+                var button = event.target.closest('button[name="action"]');
+                if (button) clicked = button;
+              });
+              // Confirm before anything starts; the server asks readers
+              // without scripts on a page of its own.
+              form.addEventListener('submit', function (event) {
+                var action = (event.submitter || clicked || {}).value;
+                var comments = form.elements.includeComments.checked;
+                var whose = form.dataset.account ? 'u/' + form.dataset.account : 'your Reddit account';
+                var things = comments ? 'post and comment' : 'post';
+                if (action === 'edit' && !form.elements.text.value.trim()) {
+                  event.preventDefault();
+                  form.elements.text.focus();
+                  return;
+                }
+                var question = action === 'edit'
+                  ? 'Replace the text of every text ' + things + ' of ' + whose + ' with the text you entered? The old text cannot be brought back.'
+                  : 'Delete every ' + things + ' of ' + whose + ' on Reddit? This cannot be undone.';
+                if (!window.confirm(question)) {
+                  event.preventDefault();
+                  return;
+                }
+                form.elements.confirmed.value = '1';
+              });
+              // A running job's progress, until it ends.
+              var status = document.getElementById('cleanup-status');
+              if (!status || !status.dataset.running) return;
+              var timer = setInterval(function () {
+                fetch('/reddit/cleanup/status', { headers: { Accept: 'application/json' } })
+                  .then(function (response) { return response.ok ? response.json() : null; })
+                  .then(function (job) {
+                    if (!job) return;
+                    status.textContent = job.summary;
+                    if (job.state === 'running') return;
+                    clearInterval(timer);
+                    delete status.dataset.running;
+                    var stop = document.getElementById('cleanup-stop');
+                    if (stop) stop.remove();
+                    form.querySelectorAll('button[name="action"]').forEach(function (button) { button.disabled = false; });
+                  })
+                  .catch(function () {});
+              }, 3000);
+            })();
+
         h2 api key
         fieldset.dashboard-fieldset
           legend personal api key

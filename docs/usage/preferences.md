@@ -93,6 +93,35 @@ their own cookie or app use it first, then what other users share. Everyone
 else falls back to it after their own. **Requests use**, under **reddit
 authentication**, lists the order your requests follow.
 
+## Delete or edit all your posts
+
+Under **Save Preferences**, the red **delete or edit all reddit posts** box
+acts on everything the account behind your own session cookie or bearer token
+has posted. Use it with a burner account only: neither action can be undone.
+Both need **Read-only** unchecked, as posting does.
+
+- **Delete all reddit posts** deletes every post of that account on Reddit.
+- **Edit all reddit posts** replaces the text of every text post with what you
+  enter in **Replacement text, for Edit all**, such as a single period. Link
+  posts have no text and archived posts can't be edited, so it leaves those,
+  and any that already say that text.
+- Check **Include my comments** to do the same to every comment.
+
+Before anything starts, a prompt names the Reddit account and asks you to
+confirm; without JavaScript, a page asks instead. The job then runs on the
+server, one post or comment every two seconds, and the box shows its progress
+with a **Stop** button. When Reddit rate limits the account, the job waits a
+minute and goes on. Checking **Read-only** or saving another credential stops
+it before its next post. You can run one job at a time.
+
+Reddit lists only an account's newest 1,000 posts and 1,000 comments. Delete
+all lists them again as it goes, which reaches older ones; Edit all goes
+through the newest 1,000 of each once. Restarting reddont ends a running job:
+start it again to go on, and Edit all skips what already says your text.
+
+A bearer token needs Reddit's `history` scope to list the account's posts and
+comments, and `edit` to delete or edit them.
+
 ## Personal API key
 
 Under **api key**, select **Generate key** to create a `reddont_` key. You can

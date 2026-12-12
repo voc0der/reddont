@@ -231,6 +231,42 @@ class Geddit {
 			.catch(() => null);
 	}
 
+	// Up to `limit` of an account's own posts (kind "t3") or comments ("t1"),
+	// newest first, read with its write credential; Reddit lists at most the
+	// newest 1,000. Cookies read old reddit's /user/<name>/submitted or
+	// /comments page and then /api/info.api, as cookie feeds do. Null when
+	// Reddit refuses a page.
+	async getAccountThings(account, kind, credential, limit = 1000) {
+		if (typeof account !== "string" || !/^[A-Za-z0-9_-]{1,20}$/.test(account) || !["t1", "t3"].includes(kind)) return null;
+		const headers = this.getRequestHeaders({ authHeaders: credential });
+		if (!headers.Cookie && !headers.Authorization) return null;
+		const host = this.getRequestHost({ headers });
+		const pathname = `/user/${encodeURIComponent(account)}/${kind === "t3" ? "submitted" : "comments"}`;
+		const things = [];
+		const names = new Set();
+		let after = null;
+		do {
+			const fetchOptions = { headers, redirect: "manual", signal: AbortSignal.timeout(30000) };
+			const params = { limit: 100, ...(after ? { after, count: things.length } : {}) };
+			let page;
+			if (host === COOKIE_HOST) {
+				page = await this.getPageListing(`${pathname}/`, params, fetchOptions, "account listing", [kind]);
+			} else {
+				const url = this.buildRedditUrl(this.jsonPath(pathname, host), params, host);
+				page = await this.request(url, fetchOptions)
+					.then((response) => this.readJson(response, url, "account listing"))
+					.then((json) => ({ after: json.data.after, items: json.data.children }))
+					.catch(() => null);
+			}
+			if (!page) return null;
+			const fresh = page.items.filter((item) => item?.kind === kind && typeof item.data?.name === "string" && !names.has(item.data.name));
+			for (const item of fresh) names.add(item.data.name);
+			things.push(...fresh);
+			after = fresh.length && typeof page.after === "string" && /^t[13]_[a-z0-9]+$/.test(page.after) ? page.after : null;
+		} while (after && things.length < limit);
+		return things.slice(0, limit);
+	}
+
 	// The name of the Reddit account a write credential signs in as, or null.
 	// A cookie asks old reddit's /api/me.json, as writes do for their modhash;
 	// a bearer token asks oauth.reddit.com's /api/v1/me (the identity scope).

@@ -1,0 +1,31 @@
+include ../mixins/header
+include ../mixins/head
+
+//- Delete all or Edit all asks here before it starts, for readers without
+//- scripts; the dashboard's prompt asks everyone else.
+- var things = includeComments ? 'post and comment' : 'post'
+- var whose = account ? `u/${account}` : 'your Reddit account'
+- var heading = action === 'delete' ? 'Delete all reddit posts' : 'Edit all reddit posts'
+doctype html
+html
+  +head(heading)
+  body(data-theme=user.themePreference)
+    main#content
+      +header(user, { name: 'preferences', href: '/dashboard' })
+      div.hero
+        h1 #{heading}
+        if action === 'delete'
+          p Delete every #{things} of #{whose} on Reddit? This cannot be undone.
+        else
+          p Replace the text of every text #{things} of #{whose} with the text below? The old text cannot be brought back.
+          pre.cleanup-text= text
+        form(action="/reddit/cleanup" method="POST")
+          input(type="hidden" name="_csrf" value=csrfToken)
+          input(type="hidden" name="action" value=action)
+          input(type="hidden" name="text" value=text)
+          if includeComments
+            input(type="hidden" name="includeComments" value="1")
+          input(type="hidden" name="confirmed" value="1")
+          button.danger-btn(type="submit") #{heading}
+        p
+          a(href="/dashboard#reddit-cleanup") Cancel

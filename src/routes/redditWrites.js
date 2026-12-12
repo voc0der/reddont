@@ -2,7 +2,9 @@
 const express = require("express");
 const he = require("he");
 const { Geddit } = require("../geddit");
+const { getRedditAccount } = require("../redditAccount");
 const { instanceReadOnly } = require("../redditAuth");
+const { MAX_TEXT_LENGTH, cleanupStatus, startCleanup, stopCleanup } = require("../redditCleanup");
 
 const router = express.Router();
 const reddit = new Geddit();
@@ -202,6 +204,36 @@ router.get("/delete/:postId", deletePage);
 router.post("/delete/:postId", deleteThing);
 router.get("/delete/:postId/:commentId", deletePage);
 router.post("/delete/:postId/:commentId", deleteThing);
+
+// Delete all and Edit all, from the dashboard (src/redditCleanup.js). The
+// dashboard asks for confirmation with a prompt and sends confirmed=1;
+// without scripts the request comes here unconfirmed, and this page asks.
+router.post("/cleanup", async (req, res) => {
+	const body = req.body || {};
+	const action = ["delete", "edit"].includes(body.action) ? body.action : null;
+	const text = field(body.text);
+	const includeComments = body.includeComments === "1";
+	if (!action) return res.status(400).type("text").send("Choose delete or edit.");
+	if (action === "edit" && (!text.trim() || text.length > MAX_TEXT_LENGTH)) {
+		return res.redirect(303, "/dashboard?message=cleanup-text-invalid#reddit-cleanup");
+	}
+	if (body.confirmed !== "1") {
+		return res.render("cleanup", {
+			user: req.user, query: req.query, theme: process.env.REDDONT_THEME,
+			action, text, includeComments, account: await getRedditAccount(req.redditWriteCredential),
+		});
+	}
+	const started = startCleanup(req.user.id, req.redditWriteCredential, { action, text, includeComments });
+	res.redirect(303, `/dashboard?message=${started ? "cleanup-started" : "cleanup-running"}#reddit-cleanup`);
+});
+
+router.post("/cleanup/stop", (req, res) => {
+	stopCleanup(req.user.id);
+	res.redirect(303, "/dashboard?message=cleanup-stopping#reddit-cleanup");
+});
+
+// The dashboard follows a running job's progress here.
+router.get("/cleanup/status", (req, res) => res.json(cleanupStatus(req.user.id)));
 
 router.post("/vote", async (req, res) => {
 	const { id, dir } = req.body || {};
