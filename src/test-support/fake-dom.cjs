@@ -330,10 +330,13 @@ function matchesFrom(element, parts, index, scope) {
 	return false;
 }
 
-// Well-formed markup only: every element closes, except void ones.
+// Well-formed markup only: every element closes, except void ones. Attribute
+// names and unquoted values can't hold quotes, "=", "<", ">" or "`", as in
+// HTML, so each attribute splits only one way and parsing can't backtrack
+// exponentially.
 function parseInto(root, html, document) {
 	const stack = [root];
-	const pattern = /<!--[\s\S]*?-->|<\/([a-zA-Z][\w-]*)\s*>|<([a-zA-Z][\w-]*)((?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*\/?>|[^<]+/gy;
+	const pattern = /<!--[\s\S]*?-->|<\/([a-zA-Z][\w-]*)\s*>|<([a-zA-Z][\w-]*)((?:\s+[^\s"'<>/=`]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>=`]+))?)*)\s*\/?>|[^<]+/gy;
 	let match;
 	while (pattern.lastIndex < html.length) {
 		const start = pattern.lastIndex;
@@ -350,7 +353,7 @@ function parseInto(root, html, document) {
 			}
 		} else if (opening) {
 			const element = new Element(document, opening);
-			for (const [, name, , double, single, bare] of attributes.matchAll(/([^\s=]+)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+			for (const [, name, double, single, bare] of attributes.matchAll(/([^\s"'<>/=`]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>=`]+)))?/g)) {
 				element.setAttribute(name.toLowerCase(), decode(double ?? single ?? bare ?? ""));
 			}
 			parent.append(element);
