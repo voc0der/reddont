@@ -1,11 +1,11 @@
 {
   "metric": "JavaScript line coverage",
-  "covered": 3175,
+  "covered": 3406,
   "total": 3457,
-  "percent": 91.84,
+  "percent": 98.52,
   "bunVersion": "1.4.5",
   "tests": {
-    "passed": 553,
+    "passed": 568,
     "skipped": 0,
     "failed": 0
   },
@@ -69,11 +69,11 @@
       "total": 45
     },
     "src/public/edits.js": {
-      "covered": 0,
+      "covered": 135,
       "total": 135
     },
     "src/public/replies.js": {
-      "covered": 0,
+      "covered": 96,
       "total": 96
     },
     "src/public/service-worker.js": {
