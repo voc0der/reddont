@@ -45,6 +45,11 @@ html
     - var saveName = `t3_${post.id}`
     - var canSave = user && user.enableSaving === 1
     - var postSaved = canSave && typeof isSaved === 'function' && isSaved(saveName)
+    //- The reader's own post: a text post's text can be edited, unless
+    //- archived, and any post deleted. See commentEditing in comment.pug.
+    - var ownPost = post.author !== '[deleted]' && isOwnThing(post)
+    - var editPostHref = ownPost && post.is_self && !post.archived ? `/reddit/edit/${post.id}` : ''
+    - var deletePostHref = ownPost ? `/reddit/delete/${post.id}` : ''
     - var headerPage = { name: post.subreddit, href: subHref, current: String(post.subreddit).toLowerCase(), subreddit: post.subreddit, tabs: [{ label: 'comments', href: `/comments/${post.id}?${sortQuery}&${viewQuery}`, selected: true }] }
     main#content
       +header(user, headerPage)
@@ -64,6 +69,14 @@ html
               +overflowMenu("Post options")
                 if canSave
                   +saveMenuItem(saveName, postSaved)
+                if editPostHref
+                  a.m-menu-item.own-action(href=editPostHref data-inline-edit)
+                    +icon("edit")
+                    span Edit
+                if deletePostHref
+                  a.m-menu-item.own-action(href=deletePostHref data-inline-delete)
+                    +icon("delete")
+                    span Delete
                 if from
                   a.m-menu-item(href=`${from}#${post.id}`)
                     +icon("arrow-up")
@@ -134,6 +147,12 @@ html
             if canSave
               li
                 +saveButton(saveName, postSaved)
+            if editPostHref
+              li.own-action
+                a(href=editPostHref data-inline-edit) edit
+            if deletePostHref
+              li.own-action
+                a(href=deletePostHref data-inline-delete) delete
             li
               a(href=redditHref) reddit
             if comments.length
@@ -171,6 +190,9 @@ html
           if postMedia.selftext_html
             div.self-text
               != convertInlineImageLinks(localRedditLinks(postMedia.selftext_html))
+          if editPostHref
+            //- The text as written, which the edit form starts from.
+            template.edit-source= post.selftext || ''
 
           div.m-post-actions.m-only
             +votePill(post.ups, saveName, post)

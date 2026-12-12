@@ -1897,7 +1897,8 @@ details.link-details,
 /* the thread line: through body, actions and reply form of comments that have replies */
 .comment.has-replies > details[open] > .comment-content > .comment-body,
 .comment.has-replies > details[open] > .comment-content > .m-comment-actions,
-.comment.has-replies > details[open] > .comment-content > .inline-reply {
+.comment.has-replies > details[open] > .comment-content > .inline-reply,
+.comment.has-replies > details[open] > .comment-content > .inline-edit {
   background: linear-gradient(var(--r-thread), var(--r-thread)) no-repeat 11.5px 0 / 1px 100%;
 }
 
@@ -1974,8 +1975,10 @@ details.link-details,
   left: 0;
 }
 
-/* The form a comment's Reply button opens under it. */
-.inline-reply {
+/* The form a comment's Reply button opens under it, and the one Edit opens
+   in place of the reader's own text. */
+.inline-reply,
+.inline-edit {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1985,7 +1988,8 @@ details.link-details,
   padding: 4px 8px 8px 28px;
 }
 
-.inline-reply textarea {
+.inline-reply textarea,
+.inline-edit textarea {
   width: 100%;
   min-height: 96px;
   margin: 0;
@@ -2007,7 +2011,8 @@ details.link-details,
   gap: 8px;
 }
 
-.inline-reply button {
+.inline-reply button,
+.inline-edit button {
   height: 32px;
   padding: 0 12px;
   border: 0;
@@ -2019,7 +2024,8 @@ details.link-details,
   cursor: pointer;
 }
 
-.inline-reply button[type="submit"] {
+.inline-reply button[type="submit"],
+.inline-edit button[type="submit"] {
   background: var(--r-join-bg);
   color: var(--r-join-text);
 }
@@ -2033,6 +2039,11 @@ details.link-details,
    line with the comments rather than indented under one. */
 .inline-reply.post-comment {
   padding: 0 0 20px;
+}
+
+/* Editing a post's text happens in line with the post's text. */
+.post-hero > .inline-edit {
+  padding: 8px 16px 0;
 }
 
 .replies {

@@ -12,7 +12,9 @@ const vote = ["/reddit/vote", { id: "t3_post1", dir: "1" }];
 const submit = ["/reddit/submit", { kind: "self", sr: "test", title: "A post", text: "First line\nSecond line" }];
 const reply = ["/reddit/reply/post1/c1", { text: "A reply" }];
 const postComment = ["/reddit/reply/post1", { text: "A comment" }];
-const actions = [vote, submit, reply, postComment];
+const edit = ["/reddit/edit/post1/c1", { text: "Edited text" }];
+const remove = ["/reddit/delete/post1/c1", {}];
+const actions = [vote, submit, reply, postComment, edit, remove];
 let server, db;
 
 function start(env) {
@@ -260,6 +262,160 @@ test("a comment on the post itself, from the form above the comments, comes back
 		expect(discussion).not.toContain("post-comment");
 		expect(discussion).not.toContain(`action="/reddit/reply/${closed}"`);
 	}
+});
+
+// What edits.js sends: a form's text, or nothing to delete, asking for JSON.
+function inlineChange(route, fields = {}) {
+	return realFetch(server.baseUrl + route, {
+		method: "POST", redirect: "manual", body: new URLSearchParams(fields),
+		headers: { Cookie: session, Accept: "application/json", "X-CSRF-Token": csrf },
+	});
+}
+
+test("the reader's own posts and comments offer edit and delete, found by the account their credential signs in as", async () => {
+	await request("/update-preferences", { readOnly: "0" });
+	// A credential no earlier test used, so its account is looked up here.
+	credential({ authorization: "Bearer own" });
+	const count = server.requests().length;
+	const page = await (await request("/comments/post1")).text();
+	expect(page).toContain('src="/edits.js"');
+	// The comment is the account's, and its source starts the edit form,
+	// decoded once: pug escapes it again for the page.
+	expect(page).toMatch(/<li class="own-action"><a href="\/reddit\/edit\/post1\/c1" data-inline-edit[^>]*>edit<\/a><\/li>/);
+	expect(page).toMatch(/<li class="own-action"><a href="\/reddit\/delete\/post1\/c1" data-inline-delete[^>]*>delete<\/a><\/li>/);
+	expect(page).toContain('<a class="m-menu-item own-action" href="/reddit/edit/post1/c1" data-inline-edit');
+	expect(page).toContain('<template class="edit-source">Fixture comment &amp; source</template>');
+	// The post is someone else's.
+	expect(page).not.toContain('href="/reddit/edit/post1"');
+	expect(page).not.toContain('href="/reddit/delete/post1"');
+
+	const own = await (await request("/comments/mine1")).text();
+	expect(own).toMatch(/<li class="own-action"><a href="\/reddit\/edit\/mine1" data-inline-edit[^>]*>edit<\/a><\/li>/);
+	expect(own).toMatch(/<li class="own-action"><a href="\/reddit\/delete\/mine1" data-inline-delete[^>]*>delete<\/a><\/li>/);
+	expect(own).toContain('<template class="edit-source">Original &lt;text&gt;</template>');
+	// Reddit is asked once for the account, beside the first page's read.
+	const lookups = server.requests().slice(count).filter((call) => call.path === "/api/v1/me");
+	expect(lookups).toHaveLength(1);
+	expect(lookups[0]).toMatchObject({ host: "oauth.reddit.com", redirect: "manual", headers: { Authorization: "Bearer own" } });
+
+	// A cookie asks old reddit, as writes do for their modhash.
+	credential({ cookie: "reddit_session=own" });
+	const before = server.requests().length;
+	expect(await (await request("/comments/post1")).text()).toContain('href="/reddit/edit/post1/c1"');
+	expect(server.requests().slice(before).filter((call) => call.path === "/api/me.json").map((call) => call.host)).toEqual(["old.reddit.com"]);
+
+	// Without an answer, the page shows no one's edit links.
+	credential({ authorization: "Bearer expired" });
+	const unknown = await request("/comments/post1");
+	expect(unknown.status).toBe(200);
+	expect(await unknown.text()).not.toContain("data-inline-edit");
+});
+
+test("an edit saves the new text and shows Reddit's HTML in place, or goes on to the thread without scripts", async () => {
+	await request("/update-preferences", { readOnly: "0" });
+	credential({ authorization: "Bearer mine" });
+	let count = writeRequests().length;
+	const edited = await inlineChange(edit[0], { text: "<b>New</b> & improved" });
+	expect(edited.status).toBe(200);
+	expect(await edited.json()).toEqual({
+		html: '<div class="md"><p>&lt;b&gt;New&lt;/b&gt; &amp; improved</p>\n</div>',
+		text: "<b>New</b> & improved",
+	});
+	const [call] = writeRequests().slice(count);
+	expect(call).toMatchObject({ method: "POST", host: "oauth.reddit.com", path: "/api/editusertext", redirect: "manual" });
+	expect(call.body).toEqual({ thing_id: "t1_c1", text: "<b>New</b> & improved", api_type: "json", raw_json: "1" });
+
+	// A post's text can be emptied; a comment's can't.
+	const emptied = await inlineChange("/reddit/edit/mine1", { text: "" });
+	expect(await emptied.json()).toEqual({ html: "", text: "" });
+	expect(writeRequests().at(-1).body.thing_id).toBe("t3_mine1");
+	count = writeRequests().length;
+	for (const [route, text] of [[edit[0], "  "], [edit[0], "x".repeat(10001)], ["/reddit/edit/mine1", "x".repeat(40001)], ["/reddit/edit/post1/t1_c1", "Edited"]]) {
+		expect((await inlineChange(route, { text })).status).toBe(400);
+	}
+	expect(writeRequests()).toHaveLength(count);
+
+	// Old reddit sends its own markup, so the edit is read back to show.
+	credential({ cookie: "reddit_session=mine" });
+	count = writeRequests().length;
+	const viaCookie = await inlineChange(edit[0], { text: "Cookie <i>edit</i>" });
+	expect((await viaCookie.json()).html).toBe('<div class="md"><p>Cookie &lt;i&gt;edit&lt;/i&gt;</p>\n</div>');
+	expect(writeRequests().slice(count).map((call) => [call.method || "GET", call.host, call.path])).toEqual([
+		["GET", "old.reddit.com", "/api/me.json"],
+		["POST", "old.reddit.com", "/api/editusertext"],
+		["GET", "old.reddit.com", "/api/info.api"],
+	]);
+
+	credential({ authorization: "Bearer mine" });
+	const plain = await request(...edit);
+	expect(plain.status).toBe(303);
+	expect(plain.headers.get("location")).toBe("/comments/post1/comment/c1");
+	const post = await request("/reddit/edit/mine1", { text: "Body" });
+	expect(post.headers.get("location")).toBe("/comments/mine1");
+
+	credential({ authorization: "Bearer limited" });
+	const limited = await inlineChange(edit[0], { text: "Too soon" });
+	expect(limited.status).toBe(422);
+	expect(await limited.json()).toEqual({ error: "Reddit declined the action (RATELIMIT)." });
+	// Without scripts, a refusal keeps the text on the edit page.
+	const refused = await request(edit[0], { text: "Kept <text>" });
+	expect(refused.status).toBe(422);
+	const refusedPage = await refused.text();
+	expect(refusedPage).toContain("<h1>Edit comment</h1>");
+	expect(refusedPage).toContain('action="/reddit/edit/post1/c1"');
+	expect(refusedPage).toContain(">Kept &lt;text&gt;</textarea>");
+});
+
+test("without scripts, edit opens a page with the text as Reddit has it, and delete a page that asks first", async () => {
+	await request("/update-preferences", { readOnly: "0" });
+	credential({ authorization: "Bearer mine" });
+	await request(edit[0], { text: "Saved & <kept>" });
+	const page = await request("/reddit/edit/post1/c1");
+	expect(page.status).toBe(200);
+	const html = await page.text();
+	expect(html).toContain("<h1>Edit comment</h1>");
+	expect(html).toContain('<a href="/comments/post1/comment/c1">View comment</a>');
+	expect(html).toContain('<textarea id="post-body" name="text" rows="6" maxlength="10000" required>Saved &amp; &lt;kept&gt;</textarea>');
+	expect(writeRequests().at(-1)).toMatchObject({ host: "oauth.reddit.com", path: "/api/info", headers: { Authorization: "Bearer mine" } });
+	// A post's text isn't required.
+	expect(await (await request("/reddit/edit/mine1")).text()).toMatch(/<h1>Edit post<\/h1>[\s\S]*maxlength="40000">/);
+
+	const confirm = await (await request("/reddit/delete/post1/c1")).text();
+	expect(confirm).toContain("<h1>Delete comment</h1>");
+	expect(confirm).toContain("Delete this comment on Reddit? This cannot be undone.");
+	expect(confirm).toContain('<form class="reddit-composer" action="/reddit/delete/post1/c1" method="post">');
+	expect(confirm).toContain('<button class="danger-btn" type="submit">Delete comment</button>');
+	expect(await (await request("/reddit/delete/mine1")).text()).toContain('action="/reddit/delete/mine1"');
+});
+
+test("delete asks Reddit to delete the post or comment once, and reports Reddit's answer", async () => {
+	await request("/update-preferences", { readOnly: "0" });
+	for (const headers of [{ authorization: "Bearer mine" }, { cookie: "reddit_session=mine" }]) {
+		credential(headers);
+		const count = writeRequests().length;
+		const deleted = await inlineChange(remove[0]);
+		expect(deleted.status).toBe(200);
+		expect(await deleted.json()).toEqual({ deleted: true });
+		const plain = await request("/reddit/delete/mine1", {});
+		expect(plain.status).toBe(303);
+		expect(plain.headers.get("location")).toBe("/comments/mine1");
+		const writes = writeRequests().slice(count).filter((call) => call.method === "POST");
+		expect(writes.map((call) => [call.host, call.path, call.body.id])).toEqual([
+			[headers.cookie ? "old.reddit.com" : "oauth.reddit.com", "/api/del", "t1_c1"],
+			[headers.cookie ? "old.reddit.com" : "oauth.reddit.com", "/api/del", "t3_mine1"],
+		]);
+	}
+	credential({ authorization: "Bearer expired" });
+	const expired = await inlineChange(remove[0]);
+	expect(expired.status).toBe(403);
+	expect(await expired.json()).toEqual({ error: "Reddit denied this action. Check your credential and permissions." });
+	credential({ authorization: "Bearer unexpected" });
+	const unconfirmed = await request(...remove);
+	expect(unconfirmed.status).toBe(502);
+	expect(await unconfirmed.text()).toContain("Reddit did not confirm the action.");
+	const count = writeRequests().length;
+	expect((await request("/reddit/delete/post1/t1_c1", {})).status).toBe(400);
+	expect(writeRequests()).toHaveLength(count);
 });
 
 test("an operator can enforce Read-only even for previously opted-in accounts", async () => {

@@ -86,7 +86,20 @@ mixin infoContainer(data)
     return { on: on, name: name, saved: on && typeof isSaved === 'function' && isSaved(name) };
   }
 
-mixin commentButtons(data, postId, next_id, prev_id, replyHref)
+//- The reader's own comment can be edited, unless archived, and deleted.
+//- edits.js opens the edit form in place and asks before deleting; without
+//- it the links lead to pages that do the same.
+-
+  function commentEditing(data, postId) {
+    var deleted = data.collapsed_reason_code == "DELETED" || data.author == "[deleted]";
+    if (deleted || !isOwnThing(data)) return null;
+    return {
+      editHref: data.archived ? '' : `/reddit/edit/${postId}/${data.id}`,
+      deleteHref: `/reddit/delete/${postId}/${data.id}`,
+    };
+  }
+
+mixin commentButtons(data, postId, next_id, prev_id, replyHref, editing)
   - var deleted = data.collapsed_reason_code == "DELETED" || data.author == "[deleted]"
   - var parentComment = typeof data.parent_id === 'string' && data.parent_id.startsWith('t1_') ? data.parent_id.slice(3) : ''
   - var saving = commentSaving(data)
@@ -98,6 +111,12 @@ mixin commentButtons(data, postId, next_id, prev_id, replyHref)
     if saving.on
       li
         +saveButton(saving.name, saving.saved)
+    if editing && editing.editHref
+      li.own-action
+        a(href=editing.editHref data-inline-edit) edit
+    if editing
+      li.own-action
+        a(href=editing.deleteHref data-inline-delete) delete
     if replyHref
       li
         a(href=replyHref data-inline-reply) reply
@@ -149,7 +168,7 @@ mixin commentHead(data)
         span.m-meta-sep(aria-hidden="true") •
         | #{reason}
 
-mixin commentActions(data, next_id, prev_id, replyHref)
+mixin commentActions(data, next_id, prev_id, replyHref, editing)
   - var deleted = data.collapsed_reason_code == "DELETED" || data.author == "[deleted]"
   div.m-comment-actions.m-only
     if hasLoadedReplies(data)
@@ -164,6 +183,14 @@ mixin commentActions(data, next_id, prev_id, replyHref)
     +overflowMenu("Comment options", true)
       if saving.on
         +saveMenuItem(saving.name, saving.saved)
+      if editing && editing.editHref
+        a.m-menu-item.own-action(href=editing.editHref data-inline-edit)
+          +icon("edit")
+          span Edit
+      if editing
+        a.m-menu-item.own-action(href=editing.deleteHref data-inline-delete)
+          +icon("delete")
+          span Delete
       if next_id
         a.m-menu-item(href=`#${next_id}`)
           +icon("arrow-down")
@@ -223,8 +250,12 @@ mixin comment(com, isfirst, parent_id, next_id, prev_id, depth)
           - var deleted = data.collapsed_reason_code === "DELETED" || data.author === "[deleted]"
           - var threadLocked = typeof post !== 'undefined' && post && (post.locked || post.archived)
           - var replyHref = canWrite && !data.archived && !data.locked && !threadLocked && !deleted ? `/reddit/reply/${parent_id}/${data.id}` : ''
-          +commentButtons(data, parent_id, next_id, prev_id, replyHref)
-          +commentActions(data, next_id, prev_id, replyHref)
+          - var editing = commentEditing(data, parent_id)
+          if editing && editing.editHref
+            //- The text as written, which the edit form starts from.
+            template.edit-source= data.body || ''
+          +commentButtons(data, parent_id, next_id, prev_id, replyHref, editing)
+          +commentActions(data, next_id, prev_id, replyHref, editing)
           if hasReplyData
             div.replies
               - var total = data.replies.data.children.length

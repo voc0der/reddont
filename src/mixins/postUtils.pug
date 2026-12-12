@@ -147,6 +147,15 @@
     return result;
   }
 -
+  // The reader's own post or comment, which they can edit and delete: its
+  // author is the Reddit account they write as (src/redditAccount.js).
+  // Reddit names ignore case.
+  function isOwnThing(data) {
+    return typeof canWrite !== 'undefined' && Boolean(canWrite) &&
+      typeof redditAccount === 'string' && redditAccount !== '' &&
+      typeof data.author === 'string' && data.author.toLowerCase() === redditAccount.toLowerCase();
+  }
+-
   // Links to Reddit posts, comments, communities and share links in Reddit's
   // HTML open in reddont. The app passes localizeRedditLinks
   // (src/utils/redditLinks.js); without it the links stay as Reddit sent them.

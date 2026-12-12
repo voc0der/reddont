@@ -181,7 +181,9 @@ class Geddit {
 			}
 			if (response.status === 429) return { error: "Reddit is rate limiting this account. Try again later.", status: 429 };
 			if (!response.ok) return unconfirmed;
-			if (action === "vote" && response.status === 204) return {};
+			// A vote or a delete answers with nothing to read.
+			const bare = action === "vote" || action === "del";
+			if (bare && response.status === 204) return {};
 			const result = await response.json();
 			if (result?.json?.errors?.length) {
 				const [code] = result.json.errors[0];
@@ -190,20 +192,21 @@ class Geddit {
 					status: 422,
 				};
 			}
-			if (action === "vote") {
+			if (bare) {
 				return result && !Array.isArray(result) && typeof result === "object" &&
 					(!Object.keys(result).length || (Array.isArray(result.json?.errors) && !result.json.errors.length))
 					? {} : unconfirmed;
 			}
 			const data = result?.json?.data;
-			// oauth.reddit.com sends a new comment back whole, so it can be shown
-			// without a read. Old reddit sends its fullname and its own markup
-			// instead (seen 2026-12-02); getWrittenComment reads that one.
-			const thing = action === "comment" ? data?.things?.[0] : undefined;
+			// oauth.reddit.com sends a new or edited comment, or an edited post,
+			// back whole, so it can be shown without a read. Old reddit sends its
+			// fullname and its own markup instead (seen 2026-12-02);
+			// getWrittenThing reads that one.
+			const thing = action === "comment" || action === "editusertext" ? data?.things?.[0] : undefined;
 			const reported = action === "submit" ? data?.id : thing?.data?.id;
-			const id = action === "comment" && typeof reported === "string" ? reported.replace(/^t1_/, "") : reported;
+			const id = thing && typeof reported === "string" ? reported.replace(/^t[13]_/, "") : reported;
 			if (typeof id !== "string" || !/^[a-z0-9]{1,20}$/.test(id)) return unconfirmed;
-			return thing?.kind === "t1" ? { id, thing } : { id };
+			return thing?.kind === "t1" || thing?.kind === "t3" ? { id, thing } : { id };
 		} catch {
 			return unconfirmed;
 		}
@@ -212,15 +215,39 @@ class Geddit {
 	// A comment just written, read the way listings read things, with the
 	// credential that wrote it. Null when Reddit doesn't list it (yet).
 	async getWrittenComment(id, credential) {
-		const name = `t1_${id}`;
+		return this.getWrittenThing(`t1_${id}`, credential);
+	}
+
+	// A post or comment by fullname, read with a write credential: one just
+	// written, or one about to be edited. Null when Reddit doesn't list it.
+	async getWrittenThing(name, credential) {
 		const fetchOptions = {
 			headers: this.getRequestHeaders({ authHeaders: credential }),
 			redirect: "manual",
 			signal: AbortSignal.timeout(15000),
 		};
-		return this.getThings([name], fetchOptions, "new comment")
+		return this.getThings([name], fetchOptions, "written thing")
 			.then((things) => things.get(name) ?? null)
 			.catch(() => null);
+	}
+
+	// The name of the Reddit account a write credential signs in as, or null.
+	// A cookie asks old reddit's /api/me.json, as writes do for their modhash;
+	// a bearer token asks oauth.reddit.com's /api/v1/me (the identity scope).
+	async getAccountName(credential) {
+		const headers = this.getRequestHeaders({ authHeaders: credential });
+		if (!headers.Cookie && !headers.Authorization) return null;
+		const host = this.getRequestHost({ headers });
+		const url = new URL(headers.Cookie ? "/api/me.json" : "/api/v1/me", host);
+		try {
+			const response = await this.request(url, { headers, redirect: "manual", signal: AbortSignal.timeout(15000) });
+			if (!response.ok) return null;
+			const body = await response.json();
+			const name = headers.Cookie ? body?.data?.name : body?.name;
+			return typeof name === "string" && /^[A-Za-z0-9_-]{1,20}$/.test(name) ? name : null;
+		} catch {
+			return null;
+		}
 	}
 
 	// Makes a request the way requestOptions names, then, while it fails,

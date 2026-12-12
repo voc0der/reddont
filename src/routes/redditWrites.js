@@ -57,14 +57,16 @@ function validateId(req, res, next, value) {
 
 // Writes ask for raw_json, so a comment oauth.reddit.com sends back has its
 // body as HTML. One read back from a listing, as for cookies, comes
-// entity-escaped, so that is decoded once, like listing bodies are.
-function newComment(thing) {
+// entity-escaped, so that is decoded once, like listing bodies are. So is
+// its source, which edit starts from; `raw` says it came unescaped.
+function newComment(thing, raw = false) {
 	const data = thing?.data;
 	if (thing?.kind !== "t1" || !data || typeof data.body_html !== "string") return null;
 	return {
 		kind: "t1",
 		data: {
 			...data,
+			body: typeof data.body === "string" && !raw ? he.decode(data.body) : data.body,
 			body_html: data.body_html.startsWith("&lt;") ? he.decode(data.body_html) : data.body_html,
 			created: Number.isFinite(data.created) ? data.created : Date.now() / 1000,
 			replies: "",
@@ -89,11 +91,13 @@ async function postComment(req, res) {
 	if (result.error) return fail(result.error, result.status);
 	const location = `/comments/${postId}/comment/${result.id}`;
 	if (!inline) return res.redirect(303, location);
-	const comment = newComment(result.thing) || newComment(await reddit.getWrittenComment(result.id, req.redditWriteCredential));
+	const comment = newComment(result.thing, true) || newComment(await reddit.getWrittenComment(result.id, req.redditWriteCredential));
 	if (!comment) return res.json({ location });
 	res.render("comments_fragment", {
 		comments: [comment],
 		parent_id: postId,
+		// Its author is the account that wrote it: the reader's.
+		redditAccount: comment.data.author,
 		// A comment on the post leads the discussion; a reply nests at least
 		// one level down.
 		depth: commentId ? Math.max(1, Math.min(1000, Math.floor(Number(req.body.depth)) || 1)) : 0,
@@ -106,6 +110,98 @@ router.get("/reply/:postId", (req, res) => composer(req, res, {}));
 router.post("/reply/:postId", postComment);
 router.get("/reply/:postId/:commentId", (req, res) => composer(req, res, {}));
 router.post("/reply/:postId/:commentId", postComment);
+
+// Edit and delete act on the reader's own posts and comments: the comment
+// given commentId, or else the post. Reddit refuses anyone else's, so
+// reddont sends what it is asked and reports Reddit's answer.
+function thingName(params) {
+	return params.commentId ? `t1_${params.commentId}` : `t3_${params.postId}`;
+}
+
+function threadPath(params) {
+	return params.commentId ? `/comments/${params.postId}/comment/${params.commentId}` : `/comments/${params.postId}`;
+}
+
+// A post's or comment's text: its source and its HTML. Listings
+// entity-escape both; write answers, which ask for raw_json, don't, and
+// `raw` says so. Null when the thing isn't the kind asked for, or isn't text.
+function thingText(thing, params, raw = false) {
+	const data = thing?.data;
+	if (thing?.kind !== (params.commentId ? "t1" : "t3") || !data) return null;
+	if (!params.commentId && data.is_self !== true) return null;
+	const decode = (value) => (raw ? value : he.decode(value));
+	const source = typeof data.body === "string" ? data.body : data.selftext;
+	const html = params.commentId ? data.body_html : data.selftext_html;
+	return {
+		source: typeof source === "string" ? decode(source) : null,
+		// A post edited to no text has no HTML.
+		html: typeof html === "string" ? (html.startsWith("&lt;") ? he.decode(html) : html) :
+			!params.commentId && source === "" ? "" : null,
+	};
+}
+
+function editor(req, res, options, status = 200) {
+	return res.status(status).render("edit", {
+		user: req.user, query: req.query, theme: process.env.REDDONT_THEME,
+		postId: req.params.postId, commentId: req.params.commentId, ...options,
+	});
+}
+
+// Without scripts, edit opens this page with the text as Reddit has it.
+async function editPage(req, res) {
+	const thing = await reddit.getWrittenThing(thingName(req.params), req.redditWriteCredential);
+	const text = thingText(thing, req.params);
+	if (!thing) return editor(req, res, { editing: true, text: "", error: "Reddit did not return this. Try again later." }, 502);
+	if (text?.source == null) return editor(req, res, { editing: true, text: "", error: "Only comments and text posts can be edited." }, 400);
+	editor(req, res, { editing: true, text: text.source });
+}
+
+// The form edit opens in place asks for JSON and gets the new text's HTML
+// back to show there. Without scripts, the page posts here too and goes on
+// to the thread.
+async function editThing(req, res) {
+	const inline = req.get("accept") === "application/json";
+	const text = field(req.body?.text);
+	const comment = Boolean(req.params.commentId);
+	const fail = (error, status) => inline ? res.status(status).json({ error }) : editor(req, res, { editing: true, text, error }, status);
+	if ((comment && !text.trim()) || text.length > (comment ? 10000 : 40000)) {
+		return fail(comment ? "Enter a comment of up to 10,000 characters." : "Text can be up to 40,000 characters.", 400);
+	}
+	const name = thingName(req.params);
+	const result = await reddit.write("editusertext", { thing_id: name, text }, req.redditWriteCredential);
+	if (result.error) return fail(result.error, result.status);
+	const location = threadPath(req.params);
+	if (!inline) return res.redirect(303, location);
+	const html = thingText(result.thing, req.params, true)?.html ??
+		thingText(await reddit.getWrittenThing(name, req.redditWriteCredential), req.params)?.html;
+	if (html == null) return res.json({ location });
+	res.render("edited_fragment", { html }, (err, out) => res.json(err ? { location } : { html: out, text }));
+}
+
+router.get("/edit/:postId", editPage);
+router.post("/edit/:postId", editThing);
+router.get("/edit/:postId/:commentId", editPage);
+router.post("/edit/:postId/:commentId", editThing);
+
+// Delete asks first: in the page, a prompt; without scripts, this page.
+function deletePage(req, res) {
+	editor(req, res, { deleting: true });
+}
+
+async function deleteThing(req, res) {
+	const inline = req.get("accept") === "application/json";
+	const result = await reddit.write("del", { id: thingName(req.params) }, req.redditWriteCredential);
+	if (result.error) return inline ? res.status(result.status).json({ error: result.error }) :
+		editor(req, res, { deleting: true, error: result.error }, result.status);
+	// The thread shows the post or comment as Reddit now has it, deleted.
+	if (!inline) return res.redirect(303, threadPath(req.params));
+	res.json({ deleted: true });
+}
+
+router.get("/delete/:postId", deletePage);
+router.post("/delete/:postId", deleteThing);
+router.get("/delete/:postId/:commentId", deletePage);
+router.post("/delete/:postId/:commentId", deleteThing);
 
 router.post("/vote", async (req, res) => {
 	const { id, dir } = req.body || {};

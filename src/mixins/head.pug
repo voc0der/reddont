@@ -53,6 +53,7 @@ mixin head(title)
     if canWrite
       script(src="/votes.js" defer)
       script(src="/replies.js" defer)
+      script(src="/edits.js" defer)
     script.
       //- Initialize DASH before interaction so Reddit's separate audio and
       //- video streams are attached before a mobile browser enters native
