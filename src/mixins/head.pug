@@ -565,6 +565,62 @@ mixin head(title)
             event.preventDefault();
           });
         });
+
+        //- The phone drawer, on a long subscription list: Recent lists the
+        //- five visited last, from the same visit times (this page's visit
+        //- included, as the listener above runs first), and the filter
+        //- narrows the list, with Enter opening the first match.
+        document.addEventListener('DOMContentLoaded', function () {
+          var drawer = document.querySelector('details.m-drawer');
+          var recent = drawer && drawer.querySelector('.m-drawer-recent');
+          var filter = drawer && drawer.querySelector('.m-drawer-filter');
+          if (!recent || !filter) return;
+          var recentList = recent.querySelector('.m-drawer-recent-list');
+          var subs = Array.prototype.slice.call(drawer.querySelectorAll('.m-drawer-subs .m-drawer-sub'));
+          filter.hidden = false;
+
+          function showRecent() {
+            recent.hidden = filter.value.trim() !== '' || !recentList.firstChild;
+          }
+
+          //- Filled before the drawer opens, so it doesn't shift the list as
+          //- it slides in; again when the page returns from the back/forward
+          //- cache, as other pages may have been visited since.
+          function fillRecent() {
+            var visits = load(VISITS_KEY, {});
+            recentList.textContent = '';
+            subs
+              .filter(function (sub) { return Number(visits[sub.dataset.sub]) > 0; })
+              .sort(function (a, b) { return visits[b.dataset.sub] - visits[a.dataset.sub]; })
+              .slice(0, 5)
+              .forEach(function (sub) {
+                var copy = sub.cloneNode(true);
+                copy.hidden = false;
+                recentList.appendChild(copy);
+              });
+            showRecent();
+          }
+
+          fillRecent();
+          window.addEventListener('pageshow', function (event) {
+            if (event.persisted) fillRecent();
+          });
+
+          filter.addEventListener('input', function () {
+            var text = filter.value.trim().toLowerCase();
+            subs.forEach(function (sub) {
+              sub.hidden = sub.dataset.sub.indexOf(text) === -1;
+            });
+            showRecent();
+          });
+
+          filter.addEventListener('keydown', function (event) {
+            if (event.key !== 'Enter') return;
+            var first = subs.find(function (sub) { return !sub.hidden; });
+            if (first) window.location.href = first.href;
+            event.preventDefault();
+          });
+        });
       })();
 
       document.addEventListener('DOMContentLoaded', function () {

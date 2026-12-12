@@ -173,6 +173,9 @@ async function main() {
 	await shoot(phone, "phone-home");
 	await open(phone, base, "/r/TrailNotes?view=card", ".m-community-name");
 	await shoot(phone, "phone-community");
+	await phone.locator("details.m-drawer > summary").click();
+	await phone.locator("details.m-drawer[open] .m-drawer-sub").first().waitFor();
+	await shoot(phone, "phone-navigation");
 	await open(phone, base, "/comments/weekend?view=card", ".m-comment-head");
 	await shoot(phone, "phone-comments");
 	await open(phone, base, "/subs", "#subs-list .sub-title");

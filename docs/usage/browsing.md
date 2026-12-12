@@ -11,8 +11,15 @@ lists them all, as Reddit Enhancement Suite does: type to filter the list and
 press Enter to open the first match, or sort it by name or by when you last
 visited each community. Visit times stay in the browser you visited from.
 Select the reddont logo to return home, or your username or **preferences** to
-open the dashboard. On a phone, the navigation drawer contains the same main
-destinations.
+open the dashboard.
+
+On a phone, the **☰** navigation drawer lists **Home**, **Popular**, and
+**All**, then each of your subscriptions, with the page you're on
+highlighted. **Edit**, beside them, opens the subscriptions page. With more
+than ten subscriptions, the drawer adds a filter, where Enter opens the first
+match, and **Recent**, the five you visited last, from the same visit times
+as on desktop. Search is the header's search button, and your username,
+**Saved**, **Subscriptions**, and **Log out** are in its **⋯** menu.
 
 Home combines your subscribed communities. If your subscription list is
 empty, it shows the all feed. Open a community directly at `/r/community`.
@@ -32,13 +39,16 @@ differ from the personalized home feed of a separate Reddit account.
 
 ## Follow communities
 
-Subscribe from a community page (**join** in the desktop sidebar) or open
-**subs** to manage your list.
+Subscribe from a community page (**join** in the desktop sidebar, **Join**
+on a phone) or open **subs** (**Edit** in the phone drawer) to manage your
+list.
 
-- Use **++** for bulk additions. Paste names separated by commas or newlines,
-  review the names, and select **Add Subscriptions**.
+- Use **Bulk add** to add several at once. Paste names separated by commas
+  or newlines, review the names, and select **Add Subscriptions**.
 - Filter the list to find a saved community.
-- Unsubscribe individually, or use the remove-all control to clear the list.
+- Unsubscribe individually: **unsubscribe** on desktop, or **Joined** on a
+  phone, which turns to **Join** so you can tap it again to undo. **Unsubscribe
+  All**, below the list, clears it.
 
 These changes update only your reddont subscriptions. They do not subscribe
 or unsubscribe your account on Reddit.
@@ -52,8 +62,8 @@ phone, **Save** is in the **⋯** menu of each post and comment. Once
 something is saved, it offers **unsave** instead.
 
 **saved**, between your username and **preferences** on desktop, opens what
-you saved, most recently saved first. On a phone, it's in the navigation
-drawer and the account menu. A saved comment shows under the title of the
+you saved, most recently saved first. On a phone, it's in the **⋯** account
+menu. A saved comment shows under the title of the
 post it's on, which opens the discussion; **permalink** opens the comment's
 thread. Each visit loads everything from Reddit again, so scores and comment
 counts are current. Anything Reddit no longer returns, such as a post in a
