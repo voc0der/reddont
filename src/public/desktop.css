@@ -704,6 +704,17 @@ main#content > .side {
   margin: 0 0.7ex;
 }
 
+/* The account's post and comment karma after its name, as old reddit's. */
+.header .account-nav .userkarma {
+  margin-left: 0.5ex;
+  color: var(--o-text);
+}
+
+.header .account-nav .userkarma a,
+.header .account-nav .userkarma a:visited {
+  color: var(--o-text);
+}
+
 /* ---------- listing ---------- */
 
 .hero.feed-hero {

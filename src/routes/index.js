@@ -840,6 +840,51 @@ router.get("/saved", authenticateToken, async (req, res) => {
 	});
 });
 
+const HISTORY_KINDS = { submitted: "t3", comments: "t1" };
+
+// GET /user/:name/submitted and /user/:name/comments - the posts or comments
+// of the Reddit account the reader writes as, newest first, which the
+// header's karma links. They're read with that account's credential, so any
+// other account's are not found.
+router.get("/user/:name/:listing", authenticateToken, async (req, res, next) => {
+	if (!Object.hasOwn(HISTORY_KINDS, req.params.listing) || !req.redditWriteCredential) return next();
+	const kind = HISTORY_KINDS[req.params.listing];
+	const account = await getRedditAccount(req.redditWriteCredential);
+	const errorOptions = {
+		...feedErrorOptions(req, { authHeaders: req.redditWriteCredential }),
+		errorTitle: kind === "t3" ? "Posts unavailable" : "Comments unavailable",
+		errorSubject: kind === "t3" ? "your posts" : "your comments",
+	};
+	if (!account) return res.status(502).render("feed-error", errorOptions);
+	if (account.toLowerCase() !== req.params.name.toLowerCase()) return next();
+
+	const after = firstValue(req.query.after);
+	const cursor = typeof after === "string" && /^t[13]_[a-z0-9]+$/.test(after) ? after : null;
+	const query = {
+		view: firstValue(req.query.view) === "card" ? "card" : "compact",
+		count: cursor ? Math.max(0, Number.parseInt(firstValue(req.query.count), 10) || 0) : 0,
+	};
+	const page = await G.getAccountPage(account, kind, req.redditWriteCredential, { after: cursor, count: query.count });
+	if (!page) return res.status(502).render("feed-error", errorOptions);
+	for (const item of page.items) {
+		if (item.kind === "t1") unescape_comment(item);
+		else unescapeSelfText(item);
+	}
+
+	res.render("history", {
+		account,
+		listing: req.params.listing,
+		items: page.items,
+		after: page.after,
+		redditAccount: account,
+		query,
+		user: req.user,
+		subscribedSubs: getSubscribedSubs(req.user.id),
+		currentUrl: req.url,
+		...commonRenderOptions,
+	});
+});
+
 // GET /dashboard
 router.get("/dashboard", authenticateToken, async (req, res) => {
 	logger.debug("Dashboard - req.user from authenticateToken:", {

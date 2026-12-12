@@ -27,6 +27,8 @@ const ENDPOINTS = [
 	/^\/api\/morechildren(\.json|\.api)?$/,
 	/^\/api\/info(\.json|\.api)?$/,
 	/^\/api\/v1\/access_token$/,
+	/^\/api\/(me\.json|v1\/me)$/,
+	/^\/user\/[A-Za-z0-9_-]+\/(submitted|comments)\/?$/,
 ];
 
 // Ordinary values and anything else: slashes, dot segments, encodings, hosts.
@@ -71,6 +73,9 @@ describe("Fuzz: Reddit requests", () => {
 				await reddit.getSingleCommentThread(postId, commentId, { sort: sortValue }, requestOptions);
 				await reddit.getMoreComments(postId, children, sortValue, requestOptions);
 				await reddit.getSavedThings([`t3_${postId}`, `t1_${commentId}`, query, ...children], requestOptions);
+				await reddit.getAccount(requestOptions.authHeaders);
+				await reddit.getAccountPage(query, "t1", requestOptions.authHeaders, { after: query, count: 1 });
+				await reddit.getAccountPage(communityValue, "t3", requestOptions.authHeaders, { after: `t3_${postId}` });
 				for (const url of urls) {
 					expect(HOSTS).toContain(url.origin);
 					expect(ENDPOINTS.some((endpoint) => endpoint.test(url.pathname)), url.href).toBe(true);

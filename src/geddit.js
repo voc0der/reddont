@@ -34,6 +34,9 @@ const COMMUNITY_NAME = /^t5_[a-z0-9]+$/;
 const POST_NAME = /^t3_[a-z0-9]+$/;
 // What can be saved: a post or a comment.
 const SAVED_NAME = /^t[13]_[a-z0-9]+$/;
+// A Reddit account's name, and the cursor of a page of its posts or comments.
+const ACCOUNT_NAME = /^[A-Za-z0-9_-]{1,20}$/;
+const ACCOUNT_CURSOR = /^t[13]_[a-z0-9]+$/;
 // old.reddit.com redirects a multi to its canonical spelling: each name in
 // its community's case, missing communities dropped (seen 2026-11-03).
 const MAX_PAGE_REDIRECTS = 2;
@@ -233,44 +236,73 @@ class Geddit {
 
 	// Up to `limit` of an account's own posts (kind "t3") or comments ("t1"),
 	// newest first, read with its write credential; Reddit lists at most the
-	// newest 1,000. Cookies read old reddit's /user/<name>/submitted or
-	// /comments page and then /api/info.api, as cookie feeds do. Null when
-	// Reddit refuses a page.
+	// newest 1,000. Null when Reddit refuses a page.
 	async getAccountThings(account, kind, credential, limit = 1000) {
-		if (typeof account !== "string" || !/^[A-Za-z0-9_-]{1,20}$/.test(account) || !["t1", "t3"].includes(kind)) return null;
+		if (!ACCOUNT_NAME.test(String(account)) || !["t1", "t3"].includes(kind)) return null;
 		const headers = this.getRequestHeaders({ authHeaders: credential });
 		if (!headers.Cookie && !headers.Authorization) return null;
-		const host = this.getRequestHost({ headers });
-		const pathname = `/user/${encodeURIComponent(account)}/${kind === "t3" ? "submitted" : "comments"}`;
 		const things = [];
 		const names = new Set();
 		let after = null;
 		do {
-			const fetchOptions = { headers, redirect: "manual", signal: AbortSignal.timeout(30000) };
 			const params = { limit: 100, ...(after ? { after, count: things.length } : {}) };
-			let page;
-			if (host === COOKIE_HOST) {
-				page = await this.getPageListing(`${pathname}/`, params, fetchOptions, "account listing", [kind]);
-			} else {
-				const url = this.buildRedditUrl(this.jsonPath(pathname, host), params, host);
-				page = await this.request(url, fetchOptions)
-					.then((response) => this.readJson(response, url, "account listing"))
-					.then((json) => ({ after: json.data.after, items: json.data.children }))
-					.catch(() => null);
-			}
+			const page = await this.readAccountPage(account, kind, headers, params);
 			if (!page) return null;
-			const fresh = page.items.filter((item) => item?.kind === kind && typeof item.data?.name === "string" && !names.has(item.data.name));
+			const fresh = page.items.filter((item) => !names.has(item.data.name));
 			for (const item of fresh) names.add(item.data.name);
 			things.push(...fresh);
-			after = fresh.length && typeof page.after === "string" && /^t[13]_[a-z0-9]+$/.test(page.after) ? page.after : null;
+			after = fresh.length ? page.after : null;
 		} while (after && things.length < limit);
 		return things.slice(0, limit);
 	}
 
-	// The name of the Reddit account a write credential signs in as, or null.
-	// A cookie asks old reddit's /api/me.json, as writes do for their modhash;
-	// a bearer token asks oauth.reddit.com's /api/v1/me (the identity scope).
-	async getAccountName(credential) {
+	// One page of an account's posts or comments to show, newest first, after
+	// the `after` cursor that `count` things precede, read with its write
+	// credential: { after, items }. Posts carry their community as sr_detail
+	// and comments their post as `link`, as saved things do. Null when Reddit
+	// refuses the page.
+	async getAccountPage(account, kind, credential, { after = null, count = 0, limit = 25 } = {}) {
+		if (!ACCOUNT_NAME.test(String(account)) || !["t1", "t3"].includes(kind)) return null;
+		const headers = this.getRequestHeaders({ authHeaders: credential });
+		if (!headers.Cookie && !headers.Authorization) return null;
+		const cursor = typeof after === "string" && ACCOUNT_CURSOR.test(after) ? after : null;
+		const params = { limit, ...(cursor ? { after: cursor, count } : {}), ...(kind === "t3" ? { sr_detail: true } : {}) };
+		const page = await this.readAccountPage(account, kind, headers, params);
+		if (!page) return null;
+		const fetchOptions = { headers, redirect: "manual", signal: AbortSignal.timeout(30000) };
+		await this.addContext(page.items, new Map(), fetchOptions, "account listing");
+		return page;
+	}
+
+	// A page of /user/<account>/submitted (kind "t3") or /comments ("t1"):
+	// { after, items }, the items of that kind only and `after` the next page's
+	// cursor, if any. Cookies read old reddit's page and then /api/info.api, as
+	// cookie feeds do. Null when Reddit refuses it.
+	async readAccountPage(account, kind, headers, params) {
+		const host = this.getRequestHost({ headers });
+		const pathname = `/user/${encodeURIComponent(account)}/${kind === "t3" ? "submitted" : "comments"}`;
+		const fetchOptions = { headers, redirect: "manual", signal: AbortSignal.timeout(30000) };
+		let page;
+		if (host === COOKIE_HOST) {
+			page = await this.getPageListing(`${pathname}/`, params, fetchOptions, "account listing", [kind]);
+		} else {
+			const url = this.buildRedditUrl(this.jsonPath(pathname, host), params, host);
+			page = await this.request(url, fetchOptions)
+				.then((response) => this.readJson(response, url, "account listing"))
+				.then((json) => ({ after: json.data.after, items: json.data.children }))
+				.catch(() => null);
+		}
+		if (!page || !Array.isArray(page.items)) return null;
+		const items = page.items.filter((item) => item?.kind === kind && typeof item.data?.name === "string");
+		const after = items.length && typeof page.after === "string" && ACCOUNT_CURSOR.test(page.after) ? page.after : null;
+		return { after, items };
+	}
+
+	// The Reddit account a write credential signs in as, { name, postKarma,
+	// commentKarma }, or null. A karma Reddit leaves out is null. A cookie asks
+	// old reddit's /api/me.json, as writes do for their modhash; a bearer token
+	// asks oauth.reddit.com's /api/v1/me (the identity scope).
+	async getAccount(credential) {
 		const headers = this.getRequestHeaders({ authHeaders: credential });
 		if (!headers.Cookie && !headers.Authorization) return null;
 		const host = this.getRequestHost({ headers });
@@ -279,8 +311,10 @@ class Geddit {
 			const response = await this.request(url, { headers, redirect: "manual", signal: AbortSignal.timeout(15000) });
 			if (!response.ok) return null;
 			const body = await response.json();
-			const name = headers.Cookie ? body?.data?.name : body?.name;
-			return typeof name === "string" && /^[A-Za-z0-9_-]{1,20}$/.test(name) ? name : null;
+			const me = headers.Cookie ? body?.data : body;
+			if (typeof me?.name !== "string" || !ACCOUNT_NAME.test(me.name)) return null;
+			const karma = (value) => (Number.isSafeInteger(value) ? value : null);
+			return { name: me.name, postKarma: karma(me.link_karma), commentKarma: karma(me.comment_karma) };
 		} catch {
 			return null;
 		}
@@ -479,12 +513,9 @@ class Geddit {
 		});
 	}
 
-	// Saved posts and comments by fullname, in the order given. Posts get
-	// their community as sr_detail, and comments their post as `link`:
-	// /api/info sends a comment without its post's title (checked
-	// 2026-11-09). Both load in one more request. Things Reddit doesn't
-	// return (a private community's, say) are left out; null when Reddit
-	// refuses.
+	// Saved posts and comments by fullname, in the order given, with their
+	// context (addContext). Things Reddit doesn't return (a private
+	// community's, say) are left out; null when Reddit refuses.
 	async getSavedThings(names, requestOptions = {}) {
 		const wanted = [...new Set(names)].filter((name) => typeof name === "string" && SAVED_NAME.test(name));
 		if (!wanted.length) return [];
@@ -492,27 +523,37 @@ class Geddit {
 			try {
 				const things = await this.getThings(wanted, fetchOptions, "saved");
 				const items = wanted.map((name) => things.get(name)).filter((thing) => thing?.kind === "t3" || thing?.kind === "t1");
-				const comments = items.filter((item) => item.kind === "t1");
-				const missing = [
-					...new Set([
-						...comments.map((comment) => comment.data.link_id).filter((name) => POST_NAME.test(name)),
-						...items.filter((item) => item.kind === "t3").map((post) => post.data.subreddit_id).filter((name) => COMMUNITY_NAME.test(name)),
-					]),
-				].filter((name) => !things.has(name));
-				if (missing.length) {
-					const more = await this.getThings(missing, fetchOptions, "saved").catch(() => null);
-					for (const [name, thing] of more || []) things.set(name, thing);
-				}
-				for (const comment of comments) {
-					const post = things.get(comment.data.link_id);
-					if (post?.kind === "t3") comment.data.link = post.data;
-				}
-				await this.addCommunities(items, things, fetchOptions, "saved");
+				await this.addContext(items, things, fetchOptions, "saved");
 				return items;
 			} catch {
 				return null;
 			}
 		});
+	}
+
+	// Gives posts without one their community as sr_detail, and comments their
+	// post as `link`: /api/info, which cookie listings load from too, sends a
+	// comment without its post's title (checked 2026-11-09). Both load in one
+	// more request; `things` holds those already loaded. What fails to load is
+	// left out.
+	async addContext(items, things, fetchOptions, request) {
+		const comments = items.filter((item) => item.kind === "t1");
+		const posts = items.filter((item) => item.kind === "t3" && !item.data.sr_detail);
+		const missing = [
+			...new Set([
+				...comments.map((comment) => comment.data.link_id).filter((name) => POST_NAME.test(name)),
+				...posts.map((post) => post.data.subreddit_id).filter((name) => COMMUNITY_NAME.test(name)),
+			]),
+		].filter((name) => !things.has(name));
+		if (missing.length) {
+			const more = await this.getThings(missing, fetchOptions, request).catch(() => null);
+			for (const [name, thing] of more || []) things.set(name, thing);
+		}
+		for (const comment of comments) {
+			const post = things.get(comment.data.link_id);
+			if (post?.kind === "t3") comment.data.link = post.data;
+		}
+		await this.addCommunities(posts, things, fetchOptions, request);
 	}
 
 	async getSubreddit(subreddit, requestOptions = {}) {

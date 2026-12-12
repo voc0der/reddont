@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- With Read-only unchecked, the header shows your Reddit account's karma
+  after your name, as old reddit's does: post karma, then comment karma. Each
+  opens that account's posts or comments in reddont, newest first and in
+  pages, with **comments** and **submitted** tabs; your comments show **edit**
+  and **delete**. On a phone, the **⋯** menu has **Your posts** and **Your
+  comments**, each with its karma
+
 ### Changed
 
 - On a phone, the navigation drawer lists your subscriptions under **Home**,

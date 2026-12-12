@@ -22,7 +22,7 @@ const post = {
 // The account every saved credential signs in as writes the comment, so it
 // offers edit and delete. Listings entity-escape the text's source too.
 const comment = { kind: "t1", data: {
-	id: "c1", name: "t1_c1", parent_id: "t3_post1", author: "reader", body_html: "&lt;p&gt;Fixture comment&lt;/p&gt;",
+	id: "c1", name: "t1_c1", parent_id: "t3_post1", link_id: "t3_post1", subreddit: "test", author: "reader", body_html: "&lt;p&gt;Fixture comment&lt;/p&gt;",
 	body: "Fixture comment &amp; source",
 	permalink: "/r/test/comments/post1/discussion/c1/", ups: 3, score: 3, likes: false,
 } };
@@ -97,11 +97,11 @@ globalThis.fetch = async (input, options) => {
 	}
 	if (url.pathname === "/api/me.json") {
 		if (headers.Cookie === "reddit_session=expired") return Response.json({ data: { modhash: "" } });
-		return Response.json({ data: { modhash: "fixture-modhash", name: "reader" } });
+		return Response.json({ data: { modhash: "fixture-modhash", name: "reader", link_karma: 30, comment_karma: 2688 } });
 	}
 	if (url.pathname === "/api/v1/me") {
 		if (headers.Authorization === "Bearer expired") return new Response(null, { status: 401 });
-		return Response.json({ name: "reader" });
+		return Response.json({ name: "reader", link_karma: 30, comment_karma: 2688 });
 	}
 	if (["/api/submit", "/api/vote", "/api/comment", "/api/del", "/api/editusertext"].includes(url.pathname)) {
 		if (headers.Authorization === "Bearer expired") return new Response(null, { status: 401 });

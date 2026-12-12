@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { db } = require("./db");
+const { getRedditAccountInfo } = require("./redditAccount");
 const { getRedditWriteCredential } = require("./redditAuth");
 const { JWT_KEY } = require("./");
 const logger = require("./logger");
@@ -20,6 +21,31 @@ const AUTH_TOKEN_COOKIE_OPTIONS = {
 	sameSite: "Lax",
 	path: "/",
 };
+
+// How long a page waits for the Reddit account whose karma its header shows.
+const HEADER_ACCOUNT_WAIT_MS = 2000;
+
+// The header shows the karma of the Reddit account the reader writes as
+// (src/mixins/header.pug). The lookup runs alongside the route's own
+// requests and is cached (src/redditAccount.js); a page renders once it
+// settles, or without the karma after HEADER_ACCOUNT_WAIT_MS. Only GETs
+// look: a write sends Reddit nothing but itself, even when it shows its
+// form again.
+function renderWithRedditAccount(res, credential) {
+	const account = getRedditAccountInfo(credential);
+	const render = res.render;
+	res.render = (...args) => {
+		let timer;
+		const late = new Promise((resolve) => {
+			timer = setTimeout(resolve, HEADER_ACCOUNT_WAIT_MS, null);
+		});
+		Promise.race([account, late]).then((info) => {
+			clearTimeout(timer);
+			res.locals.redditAccountInfo = info;
+			render.apply(res, args);
+		});
+	};
+}
 
 function normalizeIp(ip) {
 	if (!ip || typeof ip !== "string") return "";
@@ -228,6 +254,7 @@ async function authenticateToken(req, res, next) {
 	req.user = dbUser;
 	req.redditWriteCredential = getRedditWriteCredential(dbUser);
 	res.locals.canWrite = Boolean(req.redditWriteCredential);
+	if (req.redditWriteCredential && req.method === "GET") renderWithRedditAccount(res, req.redditWriteCredential);
 	return next();
 }
 
