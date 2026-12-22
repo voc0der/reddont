@@ -22,6 +22,7 @@ function basePost() {
 
 function renderPost(overrides = {}, view = "compact", subreddit, locals = {}) {
 	return pug.renderFile("src/views/posts-partial.pug", {
+		cache: true,
 		posts: [{ data: { ...basePost(), ...overrides } }],
 		currentUrl: `/r/test?view=${view}`,
 		query: { view, sort: "hot" },
@@ -124,6 +125,7 @@ describe("compact text posts", () => {
 describe("desktop listing", () => {
 	test("number posts from the page offset and print old reddit scores", () => {
 		const html = pug.renderFile("src/views/posts-partial.pug", {
+			cache: true,
 			posts: [{ data: { ...basePost(), score: 12403, ups: 12403 } }],
 			currentUrl: "/r/test",
 			query: { view: "compact", sort: "hot", count: "25" },
@@ -206,6 +208,7 @@ function galleryPost(overrides = {}) {
 
 function renderPostPage(overrides = {}, locals = {}) {
 	return pug.renderFile("src/views/comments.pug", {
+		cache: true,
 		data: { post: { ...basePost(), ...overrides }, comments: [] },
 		isSubbed: false,
 		user: { username: "reader", highResThumbnails: 1, showNsfwThumbnails: 0 },
@@ -419,8 +422,8 @@ describe("with the media proxy on", () => {
 	});
 
 	test("show the full-size media page through reddont", () => {
-		const image = pug.renderFile("src/views/media.pug", { kind: "img", url: "https://i.redd.it/photo.JPG", ...proxied });
-		const video = pug.renderFile("src/views/media.pug", { kind: "video", url: "https://v.redd.it/clip/DASH_720.mp4", ...proxied });
+		const image = pug.renderFile("src/views/media.pug", { cache: true, kind: "img", url: "https://i.redd.it/photo.JPG", ...proxied });
+		const video = pug.renderFile("src/views/media.pug", { cache: true, kind: "video", url: "https://v.redd.it/clip/DASH_720.mp4", ...proxied });
 
 		expect(image).toContain('<img class="media-maximized" src="/proxy/i.redd.it/photo.JPG"');
 		expect(video).toContain('<video class="media-maximized" src="/proxy/v.redd.it/clip/DASH_720.mp4"');

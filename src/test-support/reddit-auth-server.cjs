@@ -114,6 +114,7 @@ globalThis.fetch = async (input, options) => {
 		if (headers.Authorization === "Bearer redirect") return Response.redirect("https://www.reddit.com/login", 307);
 		if (headers.Authorization === "Bearer limited") return Response.json({ json: { errors: [["RATELIMIT", "Try later", ""]] } });
 		if (headers.Authorization === "Bearer unavailable") return new Response("Unavailable", { status: 503 });
+		if (headers.Authorization === "Bearer suspended") return new Response("Forbidden", { status: 403 });
 		if (headers.Authorization === "Bearer unexpected") return Response.json({ message: "unexpected" });
 		if (url.pathname === "/api/vote" || url.pathname === "/api/del") return Response.json({});
 		// oauth.reddit.com sends the edited thing back whole; old reddit its
@@ -150,6 +151,10 @@ globalThis.fetch = async (input, options) => {
 	// reddit's page links the next one; JSON gives its cursor.
 	const accountListing = url.pathname.match(/^\/user\/reader\/(submitted|comments)(\.json)?\/?$/);
 	if (accountListing) {
+		// More posts than a job tries when every write is refused.
+		if (headers.Authorization === "Bearer suspended") {
+			return listing([1, 2, 3, 4, 5, 6].map((n) => ({ kind: "t3", data: { ...ownPost.data, id: `many${n}`, name: `t3_many${n}` } })));
+		}
 		const second = url.searchParams.get("after") === "t3_link1";
 		const [children, after] = accountListing[1] === "comments" ? [[comment], null]
 			: second ? [[ownArchived], null] : [[ownPost, ownLink], "t3_link1"];

@@ -1,9 +1,11 @@
-const { afterAll, afterEach, beforeAll, describe, expect, test } = require("bun:test");
+const { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } = require("bun:test");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
+const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const express = require("express");
+const logger = require("./logger");
 const {
 	MEDIA_HOSTS,
 	createMediaProxy,
@@ -463,6 +465,30 @@ describe("scheduled sweeps", () => {
 			expect(await waitFor(() => !fs.existsSync(old))).toBe(true);
 		} finally {
 			clearInterval(timer);
+			fs.rmSync(cacheDir, { recursive: true, force: true });
+		}
+	});
+
+	test("log a file that cannot be removed, and go on", async () => {
+		const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-media-schedule-"));
+		const old = path.join(cacheDir, "ab", "e".repeat(64));
+		fs.mkdirSync(path.dirname(old));
+		fs.writeFileSync(old, "old");
+		fs.utimesSync(old, new Date(0), new Date(0));
+		const warned = spyOn(logger, "warn").mockImplementation(() => {});
+		const remove = spyOn(fsp, "rm").mockImplementation(async () => {
+			throw new Error("EROFS: read-only file system");
+		});
+		let timer = null;
+		try {
+			timer = scheduleMediaCacheSweeps(cacheDir, 1);
+			expect(await waitFor(() => warned.mock.calls.length > 0)).toBe(true);
+			expect(warned.mock.calls).toEqual([["Media cache sweep failed: EROFS: read-only file system"]]);
+			expect(fs.existsSync(old)).toBe(true);
+		} finally {
+			clearInterval(timer);
+			remove.mockRestore();
+			warned.mockRestore();
 			fs.rmSync(cacheDir, { recursive: true, force: true });
 		}
 	});

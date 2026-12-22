@@ -32,6 +32,8 @@ describe("Fuzz: redirect targets", () => {
 			["/a/..//evil.com"],
 			["/%2e%2e//evil.com"],
 			["/.//evil.com"],
+			// The parser drops the tab, and "//[" names no host it can read.
+			["/\t/["],
 		]), timeout);
 
 	test("keep an ordinary path with its query and fragment", () =>

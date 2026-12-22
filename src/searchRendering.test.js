@@ -41,6 +41,7 @@ const community = (name, extra = {}) => ({
 function renderResults(query, extra = {}) {
 	const search = parseSearchQuery(query);
 	return pug.renderFile("src/views/post-search.pug", {
+		cache: true,
 		search,
 		searchHref: (changes) => searchHref(search, changes, query.view),
 		items: [post],
@@ -65,6 +66,7 @@ function params(html, pattern) {
 describe("post search page", () => {
 	test("search page offers sort, time, and NSFW options", () => {
 		const html = pug.renderFile("src/views/search.pug", {
+			cache: true,
 			search: parseSearchQuery({}),
 			user,
 			query: {},

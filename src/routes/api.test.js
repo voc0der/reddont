@@ -18,6 +18,7 @@ Reflect.deleteProperty(process.env, "API_WHITELIST");
 
 const express = require("express");
 const { db } = require("../db");
+const { Geddit } = require("../geddit.js");
 const apiRouter = require("./api");
 
 const API_KEY = "reddont_test_key";
@@ -553,6 +554,25 @@ describe("unexpected failures", () => {
 			expect(log).not.toContain(API_KEY);
 		} finally {
 			db.run("ALTER TABLE subscriptions_unavailable RENAME TO subscriptions");
+			logged.mockRestore();
+		}
+	});
+
+	test("do the same for a community's details", async () => {
+		const logged = spyOn(console, "error").mockImplementation(() => {});
+		const lookup = spyOn(Geddit.prototype, "getSubreddit").mockImplementation(async () => {
+			throw new Error("simulated failure");
+		});
+		try {
+			const res = await get(`/api/v1/r/test/about.json?api_key=${API_KEY}`, { key: null });
+			expect(res.status).toBe(500);
+			expect(await res.json()).toEqual({ error: "internal_error", message: "Failed to handle API request." });
+
+			const log = logged.mock.calls.flat().join("\n");
+			expect(log).toContain("API request failed: /api/v1/r/test/about.json?api_key=[redacted]");
+			expect(log).not.toContain(API_KEY);
+		} finally {
+			lookup.mockRestore();
 			logged.mockRestore();
 		}
 	});

@@ -29,6 +29,7 @@ function comment(id, extra = {}, replies = []) {
 
 function renderComments(comments, reader = user) {
 	return pug.renderFile("src/views/comments.pug", {
+		cache: true,
 		data: {
 			post: {
 				id: "post1",
@@ -55,6 +56,7 @@ function renderComments(comments, reader = user) {
 
 function renderFeed(query, currentUrl, extra = {}) {
 	return pug.renderFile("src/views/index.pug", {
+		cache: true,
 		subreddit: "test",
 		posts: {
 			after: "t3_next",

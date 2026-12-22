@@ -5,6 +5,7 @@ const user = { username: "reader", themePreference: "dark" };
 
 function renderFeed(subscriptions, extra = {}) {
 	return pug.renderFile("src/views/index.pug", {
+		cache: true,
 		subreddit: "NightSky",
 		posts: { after: null, posts: [] },
 		about: null,
@@ -22,6 +23,7 @@ function renderFeed(subscriptions, extra = {}) {
 
 function renderSubs(subscriptions) {
 	return pug.renderFile("src/views/subs.pug", {
+		cache: true,
 		user,
 		query: {},
 		subs: subscriptions.map((subreddit) => ({ subreddit })),

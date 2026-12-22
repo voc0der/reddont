@@ -1,4 +1,7 @@
 const { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } = require("bun:test");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const { authorizationCode, createFakeIdp, pkceChallenge } = require("./test-support/fake-idp.cjs");
 const oidc = require("./oidc");
 
@@ -61,6 +64,12 @@ afterAll(async () => {
 	configure(savedSettings);
 	for (const spy of consoleSpies) spy.mockRestore();
 });
+
+// A new copy of the module, as after a restart. The shared one stays loaded.
+let copies = 0;
+async function freshOidc() {
+	return (await import(`./oidc.js?copy=${++copies}`)).default;
+}
 
 // Runs the authorization code flow; `forge` alters what the callback presents.
 async function signIn(answer = {}, forge = {}) {
@@ -192,6 +201,68 @@ describe("sign-in", () => {
 		await expect(signIn({}, { checks: { nonce: "forged" } })).rejects.toThrow();
 		await expect(signIn({}, { checks: { code_verifier: "forged" } })).rejects.toThrow();
 	});
+
+	test("rejects an answer that doesn't say who signed in", async () => {
+		await expect(signIn({ claims: undefined }, { checks: { nonce: undefined } })).rejects.toThrow("did not return sub claim");
+	});
+});
+
+// Dependencies update automatically, so a release of openid-client could drop
+// or change something reddont calls.
+describe("an openid-client that lacks what sign-in needs", () => {
+	// What signing in and refreshing came to with one function gone.
+	async function signInWithout(change) {
+		const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-openid-client-"));
+		fs.writeFileSync(path.join(dataDir, ".openid-client-test"), "Disposable test data");
+		try {
+			const child = Bun.spawn([
+				process.execPath, "run", "--no-env-file", path.join(__dirname, "test-support", "changed-openid-client.cjs"), change,
+			], { env: { PATH: process.env.PATH, REDDONT_DATA_DIR: dataDir }, stdout: "pipe", stderr: "pipe" });
+			const [output, errors, code] = await Promise.all([
+				new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
+			]);
+			expect(code, errors).toBe(0);
+			return JSON.parse(output.trim().split("\n").at(-1));
+		} finally {
+			fs.rmSync(dataDir, { recursive: true, force: true });
+		}
+	}
+
+	test("turns single sign-on off at startup instead of stopping the server", async () => {
+		expect(await signInWithout("discovery")).toEqual({
+			enabled: false,
+			initError: "Could not find discovery function from openid-client",
+			error: "OIDC not enabled",
+			refreshed: false,
+			requests: [],
+		});
+	}, 15000);
+
+	test("refuses to sign anyone in without a check it can't make", async () => {
+		const discovered = "/.well-known/openid-configuration";
+		const outcomes = await Promise.all([
+			["randomNonce", "Could not find PKCE helper functions from openid-client", [discovered]],
+			["buildAuthorizationUrl", "Could not find buildAuthorizationUrl from openid-client", [discovered]],
+			["authorizationCodeGrant", "Could not find authorizationCodeGrant from openid-client", [discovered]],
+			["unreadable-claims", "OIDC provider did not return sub claim", [discovered]],
+		].map(async ([change, error, requested]) => [await signInWithout(change), error, requested]));
+		for (const [outcome, error, requested] of outcomes) {
+			// A session that is already open can still refresh.
+			expect(outcome).toEqual({ enabled: true, error, refreshed: true, requests: [...requested, "refresh_token"] });
+		}
+	}, 15000);
+
+	test("signs in without what only adds to the account", async () => {
+		const [noUserinfo, noRefresh] = await Promise.all(["fetchUserInfo", "refreshTokenGrant"].map(signInWithout));
+		// The signed claims stand; groups came from userinfo alone.
+		expect(noUserinfo.claims).toMatchObject({ sub: "user-1", email: "one@example.com" });
+		expect(noUserinfo.claims.groups).toBeUndefined();
+		expect(noUserinfo.refreshed).toBe(true);
+
+		expect(noRefresh.claims).toMatchObject({ sub: "user-1", groups: ["admin"] });
+		expect(noRefresh.refreshed).toBe(false);
+		expect(noRefresh.requests).not.toContain("refresh_token");
+	}, 15000);
 });
 
 describe("claims", () => {
@@ -321,6 +392,15 @@ describe("refresh token storage", () => {
 			expect(() => oidc.decryptRefreshToken(forged)).toThrow();
 			expect(oidc.decryptRefreshToken(oidc.encryptRefreshToken("refresh-secret"))).toBe("refresh-secret");
 		}
+	});
+
+	test("uses the key from JWT_SECRET_KEY before single sign-on is initialized", async () => {
+		configure({ JWT_SECRET_KEY: "restart-key" });
+		const sealed = (await freshOidc()).encryptRefreshToken("refresh-secret");
+		expect((await freshOidc()).decryptRefreshToken(sealed)).toBe("refresh-secret");
+		configure({ JWT_SECRET_KEY: "another-key" });
+		const otherKey = await freshOidc();
+		expect(() => otherKey.decryptRefreshToken(sealed)).toThrow();
 	});
 
 	test("treats missing or malformed values as no token", () => {

@@ -1,5 +1,6 @@
 const { afterAll, beforeAll, describe, expect, test } = require("bun:test");
 const { Database } = require("bun:sqlite");
+const crypto = require("node:crypto");
 const path = require("node:path");
 const jwt = require("jsonwebtoken");
 const { authorizationCode, pkceChallenge } = require("../test-support/fake-idp.cjs");
@@ -252,14 +253,18 @@ describe("provider token refresh", () => {
 		expect(refreshes()).toHaveLength(count + 1);
 		expect(account("sub-revoked").oidc_token_expires_at).toBeLessThan(Date.now() / 1000 + 300);
 
-		// Unreadable stored tokens and accounts without one are not sent to the provider.
-		for (const stored of ["not-sealed", "a.b.c", null]) {
+		// Unreadable stored tokens and accounts without one are not sent to the
+		// provider. The last is sealed, but under a key reddont no longer has.
+		const lostKey = [12, 16, 32].map((size) => crypto.randomBytes(size).toString("base64")).join(".");
+		for (const stored of ["not-sealed", "a.b.c", null, lostKey]) {
 			db.query("UPDATE users SET oidc_refresh_token = ? WHERE oidc_sub = 'sub-revoked'").run(stored);
 			expect((await sessionFor("sub-revoked")).status).toBe(200);
 		}
-		db.query("UPDATE users SET oidc_refresh_token = 'a.b.c' WHERE oidc_sub = 'sub-boss'").run();
 		expireSoon("sub-boss");
-		expect((await sessionFor("sub-boss", `/users/${account("sub-boss").id}/edit`)).status).toBe(200);
+		for (const stored of ["a.b.c", lostKey]) {
+			db.query("UPDATE users SET oidc_refresh_token = ? WHERE oidc_sub = 'sub-boss'").run(stored);
+			expect((await sessionFor("sub-boss", `/users/${account("sub-boss").id}/edit`)).status).toBe(200);
+		}
 		expect(refreshes()).toHaveLength(count + 1);
 	});
 });
@@ -297,6 +302,25 @@ describe("single sign-on over HTTPS", () => {
 		const response = await signIn(secure, answer, { forge: { cookieName: (name) => name.replace("__Host-", "") } });
 		expect(loginMessage(response)).toBe("oidc-session-expired");
 		expect(responseCookies(response)["__Host-auth_token"]).toBeUndefined();
+	});
+});
+
+describe("single sign-on with a provider that can't start one", () => {
+	let incomplete;
+
+	beforeAll(async () => {
+		incomplete = await startServer("oidc-server.cjs", "oidc-test", { ...PROVIDER, OIDC_ISSUER_URL: "https://idp.test/incomplete" });
+	}, 15000);
+
+	afterAll(() => incomplete?.stop());
+
+	test("returns to the login page, where other ways to sign in are", async () => {
+		const response = await get(incomplete, "/auth/oidc/login?redirect=%2Fsubs");
+		expect(loginMessage(response)).toBe("oidc-start-failed");
+		expect(responseCookies(response).oidc_state).toBeUndefined();
+		const login = await (await get(incomplete, response.headers.get("location"))).text();
+		expect(login).toContain("Failed to start OIDC login");
+		expect(login).toContain('name="password"');
 	});
 });
 

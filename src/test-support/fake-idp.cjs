@@ -24,6 +24,19 @@ function oauthError(error, status = 400) {
 	return Response.json({ error }, { status });
 }
 
+const METADATA = {
+	issuer: ISSUER,
+	authorization_endpoint: `${ISSUER}/authorize`,
+	token_endpoint: `${ISSUER}/token`,
+	userinfo_endpoint: `${ISSUER}/userinfo`,
+	jwks_uri: `${ISSUER}/jwks`,
+	response_types_supported: ["code"],
+	subject_types_supported: ["public"],
+	id_token_signing_alg_values_supported: ["RS256"],
+	code_challenge_methods_supported: ["S256"],
+	token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
+};
+
 function createFakeIdp({ clientId, clientSecret, onRequest = () => {} }) {
 	const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
 	const userinfo = new Map();
@@ -98,18 +111,10 @@ function createFakeIdp({ clientId, clientSecret, onRequest = () => {} }) {
 
 		switch (url.pathname) {
 			case "/.well-known/openid-configuration":
-				return Response.json({
-					issuer: ISSUER,
-					authorization_endpoint: `${ISSUER}/authorize`,
-					token_endpoint: `${ISSUER}/token`,
-					userinfo_endpoint: `${ISSUER}/userinfo`,
-					jwks_uri: `${ISSUER}/jwks`,
-					response_types_supported: ["code"],
-					subject_types_supported: ["public"],
-					id_token_signing_alg_values_supported: ["RS256"],
-					code_challenge_methods_supported: ["S256"],
-					token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
-				});
+				return Response.json(METADATA);
+			// Another issuer here, which names no page to send readers to.
+			case "/incomplete/.well-known/openid-configuration":
+				return Response.json({ ...METADATA, issuer: `${ISSUER}/incomplete`, authorization_endpoint: undefined });
 			case "/token":
 				if (!auth.valid) return oauthError("invalid_client", 401);
 				return token(body);
