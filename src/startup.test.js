@@ -131,6 +131,21 @@ describe("server startup", () => {
 		}
 	}, 15000);
 
+	test("stops, saying why, when the media cache folder cannot be created", async () => {
+		const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-startup-"));
+		try {
+			const file = path.join(dataDir, "a-file");
+			fs.writeFileSync(file, "");
+			const app = startApp(dataDir, { MEDIA_PROXY: "disk", MEDIA_CACHE_DIR: path.join(file, "media") });
+			expect(await app.exited).toBe(1);
+			expect(app.log).toContain("Server startup failed");
+			expect(app.log).toContain(file);
+			expect(app.log).not.toContain("server started");
+		} finally {
+			fs.rmSync(dataDir, { recursive: true, force: true });
+		}
+	}, 15000);
+
 	test("starts with an unusable REVERSE_PROXY_WHITELIST and trusts no forwarded headers", async () => {
 		const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-startup-"));
 		const app = startApp(dataDir, {

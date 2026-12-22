@@ -191,21 +191,9 @@ function generateRandomPassword(length = 12) {
 
 // Middleware to check if user is logged in via HTTP headers
 async function loginViaHeaders(req, res, next) {
+	if (!canUseRemoteHeaderLogin(req)) return res.redirect("/login");
 	const remoteUser = getRemoteHeaderUser(req);
 	const remoteGroups = getRemoteHeaderGroups(req);
-
-	if (
-		!isRemoteHeaderLoginEnabled() ||
-		!remoteUser ||
-		!isTrustedRemoteHeaderSource(req)
-	) {
-		if (isRemoteHeaderLoginEnabled() && remoteUser) {
-			logger.warn("Ignoring remote header login from untrusted source");
-		} else if (isRemoteHeaderLoginEnabled()) {
-			logger.debug("Remote user header missing");
-		}
-		return res.redirect("/login");
-	}
 
 	// If remoteUser is present, set user info and validate
 	req.user = {

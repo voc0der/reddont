@@ -704,6 +704,9 @@ describe("the writing account", () => {
 		});
 		expect(await new Geddit().getAccount({ cookie: "\n" })).toBeNull();
 		expect(requests).toEqual([]);
+		// The connection to Reddit fails.
+		expect(await new Geddit().getAccount(token)).toBeNull();
+		expect(requests).toHaveLength(1);
 	});
 });
 
@@ -791,6 +794,33 @@ describe("upstream failures", () => {
 		for (const failure of failures) {
 			respond(failure);
 			expect(await calls[name](new Geddit())).toBeNull();
+		}
+	});
+});
+
+describe("writes", () => {
+	test("need the reader's own credential", async () => {
+		respond({});
+		for (const credential of [undefined, {}, { cookie: "\n" }]) {
+			expect(await new Geddit().write("vote", { id: "t3_a", dir: "1" }, credential)).toEqual({
+				error: "Save your own Reddit credential in Preferences.",
+				status: 403,
+			});
+		}
+		expect(requests).toEqual([]);
+	});
+
+	test("are sent once, and unconfirmed, when the connection drops or the answer can't be read", async () => {
+		for (const answer of [
+			() => { throw new Error("The socket connection was closed unexpectedly"); },
+			() => new Response("<html>not JSON</html>"),
+		]) {
+			respond(answer);
+			expect(await new Geddit().write("submit", { title: "Once" }, { authorization: "Bearer mine" })).toEqual({
+				error: "Reddit did not confirm the action. Check Reddit before trying again.",
+				status: 502,
+			});
+			expect(requests.map(({ url, method }) => [method, url.pathname])).toEqual([["POST", "/api/submit"]]);
 		}
 	});
 });

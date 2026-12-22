@@ -40,6 +40,8 @@ describe("localRedditPath", () => {
 			"#anchor",
 			"javascript:alert(1)",
 			"mailto:someone@example.com",
+			// Not a URL at all.
+			"https://[reddit.com/r/test",
 		]) {
 			expect(localRedditPath(href)).toBeNull();
 		}

@@ -1,23 +1,23 @@
 {
   "metric": "JavaScript line coverage",
-  "covered": 3459,
-  "total": 3510,
-  "percent": 98.55,
+  "covered": 3492,
+  "total": 3508,
+  "percent": 99.54,
   "bunVersion": "1.5.0",
   "tests": {
-    "passed": 582,
+    "passed": 595,
     "skipped": 0,
     "failed": 0
   },
-  "processes": 29,
-  "sourceSha256": "a530b16f478f37bbd880ab7189b579f842319dbe8dee189c1082aab22caab6cf",
+  "processes": 38,
+  "sourceSha256": "1c1a4e6249072bd76a04d184a5e2db93723ce1ec4a05a7bb50dfc02c423b5b71",
   "files": {
     "src/apiAuth.js": {
       "covered": 118,
       "total": 118
     },
     "src/auth.js": {
-      "covered": 150,
+      "covered": 152,
       "total": 153
     },
     "src/cookieNames.js": {
@@ -29,11 +29,11 @@
       "total": 65
     },
     "src/geddit.js": {
-      "covered": 351,
+      "covered": 354,
       "total": 354
     },
     "src/index.js": {
-      "covered": 169,
+      "covered": 171,
       "total": 172
     },
     "src/invite.js": {
@@ -53,11 +53,11 @@
       "total": 38
     },
     "src/mediaProxy.js": {
-      "covered": 170,
+      "covered": 171,
       "total": 171
     },
     "src/oidc.js": {
-      "covered": 216,
+      "covered": 229,
       "total": 238
     },
     "src/proxyTrust.js": {
@@ -93,7 +93,7 @@
       "total": 199
     },
     "src/redditCleanup.js": {
-      "covered": 103,
+      "covered": 106,
       "total": 106
     },
     "src/redditOAuth.js": {
@@ -101,20 +101,20 @@
       "total": 44
     },
     "src/routes/api.js": {
-      "covered": 158,
+      "covered": 160,
       "total": 160
     },
     "src/routes/index.js": {
-      "covered": 691,
-      "total": 702
+      "covered": 693,
+      "total": 697
     },
     "src/routes/redditWrites.js": {
       "covered": 126,
       "total": 126
     },
     "src/utils/assets.js": {
-      "covered": 19,
-      "total": 19
+      "covered": 22,
+      "total": 22
     },
     "src/utils/pageMessages.js": {
       "covered": 7,
@@ -133,7 +133,7 @@
       "total": 8
     },
     "src/utils/redditLinks.js": {
-      "covered": 22,
+      "covered": 23,
       "total": 23
     },
     "src/utils/redditListing.js": {
@@ -149,7 +149,7 @@
       "total": 34
     },
     "src/utils/safeRedirect.js": {
-      "covered": 15,
+      "covered": 16,
       "total": 16
     },
     "src/utils/templates.js": {

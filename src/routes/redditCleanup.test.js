@@ -2,7 +2,7 @@ const { afterAll, beforeAll, beforeEach, expect, test } = require("bun:test");
 const { Database } = require("bun:sqlite");
 const path = require("node:path");
 const jwt = require("jsonwebtoken");
-const { startServer } = require("../test-support/server.cjs");
+const { startServer, withLockedDatabase } = require("../test-support/server.cjs");
 
 const secret = "isolated-reddit-cleanup-test-secret";
 const csrf = "isolated-reddit-cleanup-test-csrf-cookie";
@@ -196,4 +196,28 @@ test("refused writes are counted with the last reason, and without an account to
 	writeAs({ authorization: "Bearer expired" });
 	await request("/reddit/cleanup", { action: "delete", confirmed: "1" });
 	expect((await finished()).summary).toStartWith("Reddit did not say which account your credential signs in to.");
+});
+
+test("five refusals in a row end a job, rather than one for every post", async () => {
+	writeAs({ authorization: "Bearer suspended" });
+	const since = server.requests().length;
+	await request("/reddit/cleanup", { action: "delete", confirmed: "1" });
+	const status = await finished();
+	expect(status).toMatchObject({ state: "failed", found: 5, done: 0, failed: 5 });
+	expect(status.summary).toStartWith("Stopped after 5 failures in a row.");
+	expect(writes(since).map((call) => call.body.id)).toEqual([1, 2, 3, 4, 5].map((n) => `t3_many${n}`));
+});
+
+test("a job that breaks says so, and another can start", async () => {
+	writeAs({ authorization: "Bearer throttled-always" });
+	await request("/reddit/cleanup", { action: "delete", confirmed: "1" });
+	// It can't check Read-only before its next write, so it doesn't write.
+	await withLockedDatabase(server.dataDir, () => server.waitForLog("database is locked"));
+	const status = await finished();
+	expect(status.state).toBe("failed");
+	expect(status.summary).toStartWith("Something went wrong. Check Reddit, then run it again.");
+
+	writeAs({ authorization: "Bearer mine" });
+	await request("/reddit/cleanup", { action: "delete", confirmed: "1" });
+	expect(await finished()).toMatchObject({ state: "done", done: 3 });
 });
