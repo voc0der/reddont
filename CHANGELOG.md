@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Pages load much faster, above all the first one. In a test with a new
+  browser and a simulated Reddit, a feed took 1.6 seconds instead of 6.7 on
+  desktop and 2.7 instead of 14.2 on a phone, and downloaded 0.2 MB and 1.3 MB
+  instead of 13 MB:
+    - Thumbnails load at the size your screen shows them. Each was Reddit's
+      1080-pixel copy, or for a gallery the original, in a 70-pixel box. They
+      look as sharp as before
+    - Page templates compile once, the feed's and comments' at startup, rather
+      than for every page, which had kept every other request waiting too
+    - Pages, styles, scripts, and the API's JSON and feeds are compressed, and
+      browsers keep styles and scripts until an update changes them
+    - The video player's script, bigger than the rest of a page together, loads
+      after the page, and only when there's a video on it
+- When posts older than the time range leave a page of home, **popular**, or
+  **all** short, reddont usually fills it with one larger request to Reddit,
+  rather than up to four more, one after another
+- Installing the app, or updating it, no longer loads your home feed from
+  Reddit again in the background
+
 ## [0.2.4] - 2026-12-21
 
 ### Added

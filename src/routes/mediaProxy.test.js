@@ -51,6 +51,14 @@ for (const mode of ["stream", "disk"]) {
 			expect(fs.existsSync(cacheDir)).toBe(mode === "disk");
 		});
 
+		test("files pass through as Reddit sent them, even ones that would compress", async () => {
+			const response = await get("/proxy/i.redd.it/drawing.svg");
+
+			expect(response.headers.get("content-type")).toBe("image/svg+xml");
+			expect(response.headers.has("content-encoding")).toBe(false);
+			expect((await response.text()).length).toBeGreaterThan(4000);
+		});
+
 		test("readers who aren't signed in are sent to log in", async () => {
 			const response = await get("/proxy/i.redd.it/photo.JPG", "");
 

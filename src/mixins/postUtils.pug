@@ -35,6 +35,48 @@
       || imgRe.test(p.url);
   }
 -
+  // Reddit's smaller copies of an image, narrowest first, as { url, width }:
+  // from a post's preview, or a gallery image's metadata.
+  function imageSizes(images) {
+    return (Array.isArray(images) ? images : [])
+      .map((image) => ({ url: decodeEntities(image.url || image.u), width: Number(image.width || image.x) }))
+      .filter((image) => /^https?:\/\/\S+$/i.test(image.url) && image.width > 0)
+      .sort((a, b) => a.width - b.width);
+  }
+-
+  // The narrowest copy at least `width` pixels wide, or else the widest.
+  function imageAtLeast(sizes, width) {
+    return sizes.find((image) => image.width >= width) || sizes[sizes.length - 1];
+  }
+-
+  // A listing thumbnail's attributes. Reddit has each image at several widths;
+  // srcset offers those a thumbnail can use, and the browser takes the one that
+  // fills its box at the screen's pixel density: 70px wide on desktop, and on
+  // phones a 114 by 88 box that a wide image fills by its height. Without high
+  // resolution, the smallest that isn't blurry on an ordinary screen.
+  function thumbnailImage(p, useHighRes, showNsfwThumbnails) {
+    var post = getPostData(p);
+    var gallery = isPostGallery(p);
+    var fallback = gallery ? mediaUrl(postGalleryItems(p)[0].url) : postThumbnail(p, useHighRes, showNsfwThumbnails);
+    if (fallback === '/nsfw.svg' || fallback === '/spoiler.svg') return { src: fallback };
+    var first = gallery
+      ? post.media_metadata && post.media_metadata[post.gallery_data.items[0].media_id]
+      : post.preview && post.preview.images && post.preview.images[0];
+    var sizes = imageSizes(first && (gallery ? first.p : first.resolutions));
+    if (!sizes.length) return { src: fallback };
+    if (!useHighRes) {
+      var small = /^https?:/i.test(post.thumbnail) ? post.thumbnail : imageAtLeast(sizes, 140).url;
+      return { src: mediaUrl(small) };
+    }
+    var largest = imageAtLeast(sizes, 640);
+    var offered = sizes.filter((image) => image.width <= largest.width);
+    return {
+      src: mediaUrl(imageAtLeast(sizes, 216).url),
+      srcset: offered.length > 1 ? offered.map((image) => `${mediaUrl(image.url)} ${image.width}w`).join(', ') : false,
+      sizes: offered.length > 1 ? '(max-width: 767px) 160px, 70px' : false,
+    };
+  }
+-
   function postThumbnail(p, useHighRes, showNsfwThumbnails) {
     p = getPostData(p);
     const hideNsfwThumbnails = showNsfwThumbnails !== true;
@@ -176,9 +218,14 @@
 
     var scrubber_url = p.secure_media && p.secure_media.reddit_video && p.secure_media.reddit_video.scrubber_media_url ? p.secure_media.reddit_video.scrubber_media_url.replace(expression, '&') : '';
 
-    var poster_url = p.preview && p.preview.images ? p.preview.images[0].source.url.replace(expression, '&') : '';
-
-    return [hls_url, dash_url, fallback_url, scrubber_url, poster_url].map(mediaUrl);
+    return [hls_url, dash_url, fallback_url, scrubber_url].map(mediaUrl).concat(videoPoster(p, 1080));
+  }
+-
+  // A video's still image, at least `width` pixels wide where Reddit has one.
+  function videoPoster(p, width) {
+    var image = getPostData(p).preview && getPostData(p).preview.images && getPostData(p).preview.images[0];
+    var sizes = image ? imageSizes((image.resolutions || []).concat(image.source || [])) : [];
+    return sizes.length ? mediaUrl(imageAtLeast(sizes, width).url) : '';
   }
 -
   // Inline custom properties for the mobile media frame. Like reddit, portrait

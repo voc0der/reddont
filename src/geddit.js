@@ -360,16 +360,18 @@ class Geddit {
 		const things = new Map();
 		const host = this.getRequestHost(fetchOptions);
 		const pathname = host === COOKIE_HOST ? "/api/info.api" : this.jsonPath("/api/info", host);
+		const batches = [];
 		for (let start = 0; start < names.length; start += INFO_BATCH_SIZE) {
-			const url = this.buildRedditUrl(
-				pathname,
-				{ id: names.slice(start, start + INFO_BATCH_SIZE).join(",") },
-				host,
-			);
-			const json = await this.readJson(await this.request(url, fetchOptions), url, request);
-			for (const thing of json.data.children) {
-				if (typeof thing?.data?.name === "string") things.set(thing.data.name, thing);
-			}
+			batches.push(names.slice(start, start + INFO_BATCH_SIZE));
+		}
+		const listings = await Promise.all(
+			batches.map(async (batch) => {
+				const url = this.buildRedditUrl(pathname, { id: batch.join(",") }, host);
+				return this.readJson(await this.request(url, fetchOptions), url, request);
+			}),
+		);
+		for (const thing of listings.flatMap((json) => json.data.children)) {
+			if (typeof thing?.data?.name === "string") things.set(thing.data.name, thing);
 		}
 		return things;
 	}

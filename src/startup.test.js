@@ -60,12 +60,31 @@ describe("server startup", () => {
 				expect(response.headers.get("referrer-policy"), route).toBe("same-origin");
 				expect(response.headers.has("x-powered-by"), route).toBe(false);
 			}
+
+			// Text goes out compressed, and a file under its current version's
+			// address is kept for good; under any other it's checked each time.
+			const page = await fetch(`${base}/login`);
+			expect(page.headers.get("content-encoding")).toBeTruthy();
+			const html = await page.text();
+			for (const file of ["/styles.css", "/mobile.css", "/desktop.css", "/comments.js", "/vendor/dash.all.min.js"]) {
+				const versioned = html.match(new RegExp(`"(${file.replaceAll(".", "\\.")}\\?v=[0-9a-f]{12})"`))?.[1];
+				expect(versioned, file).toBeTruthy();
+				const kept = await fetch(base + versioned);
+				expect(kept.headers.get("cache-control"), file).toBe("public, max-age=31536000, immutable");
+				expect(kept.headers.get("content-encoding"), file).toBeTruthy();
+				for (const other of [file, `${file}?v=000000000000`]) {
+					expect((await fetch(base + other)).headers.get("cache-control"), other).toBe("public, max-age=0");
+				}
+			}
+			expect((await fetch(`${base}/icons/icon-192.png`)).headers.has("content-encoding")).toBe(false);
+			// dash.js waits for a video to need it.
+			expect(html).not.toContain('<script src="/vendor');
 		} finally {
 			app.kill();
 			await app.exited;
 			fs.rmSync(dataDir, { recursive: true, force: true });
 		}
-	});
+	}, 15000);
 
 	test("warns, without asking Reddit, when USE_REDDIT_OAUTH has no usable REDDIT_APP_ID", async () => {
 		const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-startup-"));

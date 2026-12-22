@@ -20,6 +20,8 @@ on a shared Docker network or `http://127.0.0.1:3000` on the same host.
   of every hidden reply in a group, and the largest discussions approach that
   size. nginx's default `client_max_body_size` of 1 MB covers groups of about
   65,000 replies.
+- The proxy needs no compression of its own: reddont compresses its pages,
+  styles, and scripts with Brotli or gzip, whichever the browser accepts.
 
 Set `REVERSE_PROXY_WHITELIST` to the proxy IPs. reddont then reads the
 client's address from the proxy's `X-Forwarded-For`, so the browser rate limit

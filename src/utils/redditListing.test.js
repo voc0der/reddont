@@ -104,7 +104,8 @@ describe("recent native listings", () => {
 		}, { sort: "hot", view: "card", currentUrl: "/r/test", t: "all" }, NOW);
 		expect(calls).toEqual([
 			{ limit: 25, sr_detail: true, t: "week" },
-			{ limit: 25, sr_detail: true, t: "week", after: "t3_first", count: 2 },
+			// Half of the first page was kept, so 24 more posts take about 48.
+			{ limit: 58, sr_detail: true, t: "week", after: "t3_first", count: 2 },
 		]);
 		expect(ids(listing)).toEqual(["first", ...Array.from({ length: 24 }, (_, i) => `p${i}`)]);
 		expect(listing.after).toBe("t3_p23");
@@ -160,6 +161,26 @@ describe("recent native listings", () => {
 		expect(calls).toBe(5);
 		expect(ids(listing)).toEqual([]);
 		expect(listing.after).toBe("t3_old5");
+	});
+
+	test("refills in one larger request rather than several small ones", async () => {
+		// Every `every`th post is recent; Reddit fills each page it's asked for.
+		const feed = async (every) => {
+			const source = Array.from({ length: 400 }, (_, i) => post(`p${i}`, i % every ? WEEK + 1 : 60));
+			const limits = [];
+			const listing = await recentListing(async ({ after, limit, count = 0 }) => {
+				const start = after ? source.findIndex((p) => p.data.name === after) + 1 : 0;
+				expect(count).toBe(start);
+				limits.push(limit);
+				return { posts: source.slice(start, start + limit), after: `t3_p${start + limit - 1}` };
+			}, {}, NOW);
+			return { limits, kept: listing.posts.length, after: listing.after };
+		};
+		expect(await feed(1)).toEqual({ limits: [25], kept: 25, after: "t3_p24" });
+		expect(await feed(2)).toEqual({ limits: [25, 28], kept: 25, after: "t3_p48" });
+		// Never more than Reddit lists at once, nor much past 100 posts in all.
+		expect(await feed(5)).toEqual({ limits: [25, 100], kept: 25, after: "t3_p120" });
+		expect(await feed(500)).toEqual({ limits: [25, 100], kept: 1, after: "t3_p124" });
 	});
 
 	test("stops on repeated cursors, including a cursor supplied by the browser", async () => {

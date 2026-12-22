@@ -258,6 +258,76 @@ describe("gallery posts", () => {
 	});
 });
 
+describe("listing thumbnails", () => {
+	const WIDTHS = [108, 216, 320, 640, 960, 1080];
+	const copies = (id, widths = WIDTHS) => widths.map((width) => ({ url: `https://preview.redd.it/${id}.jpg?width=${width}&amp;s=x`, width, height: width }));
+	const image = (extra = {}) => ({
+		is_self: false,
+		selftext_html: null,
+		post_hint: "image",
+		domain: "i.redd.it",
+		url: "https://i.redd.it/full.jpg",
+		thumbnail: "https://b.thumbs.redditmedia.com/small.jpg",
+		preview: { images: [{ source: { url: "https://preview.redd.it/full.jpg?s=x", width: 4000, height: 4000 }, resolutions: copies("full") }] },
+		...extra,
+	});
+	const lowRes = { user: { highResThumbnails: 0, showNsfwThumbnails: 0 } };
+	// The <img> in the post's thumbnail box, not the one it expands to.
+	const thumbnail = (...args) => renderPost(...args).match(/<div class="media-preview[^>]*>(?:<a [^>]*>)?(<img[^>]*>)/)[1];
+	const src = (html) => html.match(/ src="([^"]*)"/)[1];
+	const offered = (html) => [...(html.match(/ srcset="([^"]*)"/)?.[1] ?? "").matchAll(/width=(\d+)&amp;s=x (\d+)w/g)].map((match) => match.slice(1).map(Number));
+
+	test("offer the copies a thumbnail can use, never the full-size image", () => {
+		for (const post of [
+			image(),
+			image({ thumbnail: "image" }),
+			image({ thumbnail: "" }),
+			image({ post_hint: "link", url: "https://example.com/story", domain: "example.com" }),
+			{ ...galleryPost(), media_metadata: { first: { status: "valid", m: "image/png", p: copies("first").map(({ url, width }) => ({ u: url, x: width })) } } },
+		]) {
+			const html = thumbnail(post);
+			expect(src(html)).toContain("width=216&amp;s=x");
+			expect(offered(html)).toEqual([[108, 108], [216, 216], [320, 320], [640, 640]]);
+			expect(html).toContain('sizes="(max-width: 767px) 160px, 70px"');
+		}
+	});
+
+	test("use what there is when Reddit has few copies, or none", () => {
+		const only = (widths) => image({ preview: { images: [{ source: { url: "https://preview.redd.it/full.jpg?s=x" }, resolutions: copies("full", widths) }] } });
+		expect(offered(thumbnail(only([108, 216])))).toEqual([[108, 108], [216, 216]]);
+		expect(src(thumbnail(only([108])))).toContain("width=108");
+		expect(thumbnail(only([108]))).not.toContain("srcset");
+		expect(src(thumbnail(only([])))).toBe("https://preview.redd.it/full.jpg?s=x");
+		expect(src(thumbnail(image({ preview: undefined })))).toBe("https://b.thumbs.redditmedia.com/small.jpg");
+		expect(src(thumbnail(galleryPost()))).toBe("https://i.redd.it/first.png");
+	});
+
+	test("stay small with high resolution thumbnails off", () => {
+		expect(src(thumbnail(image(), "compact", "test", lowRes))).toBe("https://b.thumbs.redditmedia.com/small.jpg");
+		const unnamed = thumbnail(image({ thumbnail: "image" }), "compact", "test", lowRes);
+		expect(src(unnamed)).toContain("width=216");
+		expect(unnamed).not.toContain("srcset");
+	});
+
+	test("keep NSFW and spoiler images covered", () => {
+		expect(src(thumbnail(image({ over_18: true })))).toBe("/nsfw.svg");
+		expect(src(thumbnail(image({ thumbnail: "spoiler", spoiler: true })))).toBe("/spoiler.svg");
+		expect(src(thumbnail({ ...galleryPost(), over_18: true }))).toBe("/nsfw.svg");
+		expect(src(thumbnail({ ...galleryPost(), spoiler: true }))).toBe("/spoiler.svg");
+	});
+
+	test("load a video's larger poster only once its post is open", () => {
+		const video = image({ post_hint: "hosted:video", url: "https://v.redd.it/clip", secure_media: { reddit_video: { fallback_url: "https://v.redd.it/clip/DASH_720.mp4" } } });
+		const player = (view) => renderPost(video, view).match(/<video class="expanded-video"[^>]*>/)[0];
+		expect(renderPost(video).match(/<video class="preview-video"[^>]*>/)[0]).toMatch(/ poster="[^"]*width=320&/);
+		expect(player("compact")).toMatch(/ data-poster="[^"]*width=1080&/);
+		expect(player("compact")).not.toContain(" poster=");
+		expect(player("card")).toMatch(/ poster="[^"]*width=1080&/);
+		expect(player("card")).not.toContain("data-poster");
+		expect(player("compact")).not.toContain("--video-width");
+	});
+});
+
 describe("with the media proxy on", () => {
 	const proxied = { mediaProxyUrl: proxiedMediaUrl };
 	// An attribute or style that loads media from one of Reddit's hosts.
@@ -323,6 +393,7 @@ describe("with the media proxy on", () => {
 			expect(html).toContain('data-hls-url="/proxy/v.redd.it/clip/HLSPlaylist.m3u8?a=1&amp;v=1"');
 			expect(html).toContain('data-fallback-url="/proxy/v.redd.it/clip/DASH_720.mp4?source=fallback"');
 			expect(html).toContain('poster="/proxy/external-preview.redd.it/poster.png?width=1280&amp;s=sig"');
+			if (html.includes('class="post"')) expect(html).toContain('style="--video-width:1280;--video-height:720"');
 			expect(html).not.toMatch(directMedia);
 		}
 	});

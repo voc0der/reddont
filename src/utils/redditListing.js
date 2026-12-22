@@ -2,6 +2,11 @@ const FEED_SORTS = ["hot", "new", "rising", "controversial", "top"];
 const FEED_TIMES = { hour: 3600, day: 86400, week: 7 * 86400 };
 const COMMUNITY_TIMES = ["hour", "day", "week", "month", "year", "all"];
 const MAX_FEED_PAGES = 5;
+const FEED_PAGE_SIZE = 25;
+// The most Reddit lists at once, and how many posts a feed page looks through
+// before it settles for fewer than FEED_PAGE_SIZE.
+const MAX_LISTING_SIZE = 100;
+const ENOUGH_SCANNED = 100;
 
 function firstValue(value) {
 	return Array.isArray(value) ? value[0] : value;
@@ -33,7 +38,7 @@ async function browserListing(getPage, query, recentOnly, now = Date.now() / 100
 	if (recentOnly) return recentListing(getPage, query, now);
 
 	const { t, after, count } = parseFeedQuery(query);
-	const listing = await getPage({ limit: 25, t, sr_detail: true, ...(after ? { after, count } : {}) });
+	const listing = await getPage({ limit: FEED_PAGE_SIZE, t, sr_detail: true, ...(after ? { after, count } : {}) });
 	if (!Array.isArray(listing?.posts)) return null;
 	const recent = [];
 	const older = [];
@@ -51,6 +56,15 @@ function postName(post) {
 	return post?.data?.name || (post?.data?.id ? `t3_${post.data.id}` : "");
 }
 
+// How many posts to ask for next, to fill a page that has kept `kept` of the
+// `scanned` posts so far. Each request waits for the one before it, so one
+// larger request beats several small ones; a fifth more than the rate so far
+// calls for makes a second refill unlikely.
+function refillSize(kept, scanned) {
+	const wanted = kept ? Math.ceil(((FEED_PAGE_SIZE - kept) * scanned * 1.2) / kept) : MAX_LISTING_SIZE;
+	return Math.min(MAX_LISTING_SIZE, Math.max(FEED_PAGE_SIZE, wanted));
+}
+
 // Filter the native listing in place: hot/rising are not chronological, so
 // neither re-sort by date/score nor stop at their first expired post. Fetch
 // ahead to fill gaps without skipping eligible posts at a page boundary.
@@ -58,12 +72,11 @@ function postName(post) {
 async function recentListing(getPage, query, now = Date.now() / 1000) {
 	const { sort, t, after: initialAfter, count = 0 } = parseFeedQuery(query, true);
 	const cutoff = now - FEED_TIMES[t];
-	const limit = 25;
 	const posts = [];
 	const seenPosts = new Set();
 	const seenCursors = new Set(initialAfter ? [initialAfter] : []);
 	let after = initialAfter;
-	let scanned = count;
+	let scanned = 0;
 	const result = (after) => ({
 		posts,
 		after,
@@ -74,12 +87,12 @@ async function recentListing(getPage, query, now = Date.now() / 1000) {
 			: null,
 	});
 
-	for (let page = 0; page < MAX_FEED_PAGES; page++) {
+	for (let page = 0; page < MAX_FEED_PAGES && scanned < ENOUGH_SCANNED; page++) {
 		const listing = await getPage({
-			limit,
+			limit: page ? refillSize(posts.length, scanned) : FEED_PAGE_SIZE,
 			t,
 			sr_detail: true,
-			...(after ? { after, count: scanned } : {}),
+			...(after ? { after, count: count + scanned } : {}),
 		});
 		if (!Array.isArray(listing?.posts)) return null;
 
@@ -98,7 +111,7 @@ async function recentListing(getPage, query, now = Date.now() / 1000) {
 			if (created > now || !name || seenPosts.has(name)) continue;
 			seenPosts.add(name);
 			posts.push(post);
-			if (posts.length === limit) {
+			if (posts.length === FEED_PAGE_SIZE) {
 				// A refill can contain more recent posts than this page needs.
 				if (index < listing.posts.length - 1) next = name;
 				break;
@@ -110,7 +123,7 @@ async function recentListing(getPage, query, now = Date.now() / 1000) {
 		}
 		after = next;
 		seenCursors.add(after);
-		if (posts.length === limit) break;
+		if (posts.length === FEED_PAGE_SIZE) break;
 	}
 
 	// A bounded scan keeps sparse feeds responsive; the continuation still
