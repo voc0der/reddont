@@ -12,14 +12,20 @@ function createAssets(roots) {
 	const versions = new Map();
 
 	// A file edited while reddont runs, such as a custom theme, gets a new
-	// version, as its time or size changes.
+	// version, as its time or size changes. Both come from the opened file, so
+	// they belong to the contents read even if the file is replaced meanwhile.
 	function fileVersion(file) {
-		const { mtimeMs, size } = fs.statSync(file);
-		const known = versions.get(file);
-		if (known && known.mtimeMs === mtimeMs && known.size === size) return known.version;
-		const version = createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 12);
-		versions.set(file, { mtimeMs, size, version });
-		return version;
+		const opened = fs.openSync(file, "r");
+		try {
+			const { mtimeMs, size } = fs.fstatSync(opened);
+			const known = versions.get(file);
+			if (known && known.mtimeMs === mtimeMs && known.size === size) return known.version;
+			const version = createHash("sha256").update(fs.readFileSync(opened)).digest("hex").slice(0, 12);
+			versions.set(file, { mtimeMs, size, version });
+			return version;
+		} finally {
+			fs.closeSync(opened);
+		}
 	}
 
 	return {
