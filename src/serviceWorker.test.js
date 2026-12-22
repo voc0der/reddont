@@ -13,8 +13,11 @@ function cacheKey(request) {
 class FakeCache {
 	entries = new Map();
 
-	async match(request) {
-		return this.entries.get(cacheKey(request))?.clone();
+	async match(request, { ignoreSearch = false } = {}) {
+		const wanted = cacheKey(request);
+		if (!ignoreSearch) return this.entries.get(wanted)?.clone();
+		const bare = (key) => key.split("?")[0];
+		return [...this.entries].find(([key]) => bare(key) === bare(wanted))?.[1].clone();
 	}
 
 	async put(request, response) {
@@ -59,10 +62,10 @@ function fromNetwork(req) {
 
 // Runs the worker script with stand-ins for the service worker globals it
 // uses. `respond` answers its fetches until the test calls goOffline().
-function startWorker({ respond = fromNetwork, clients = {} } = {}) {
+function startWorker({ respond = fromNetwork, clients = {}, navigationPreload = true } = {}) {
 	let online = true;
 	const listeners = {};
-	const calls = { fetched: [], skipWaiting: 0, claim: 0 };
+	const calls = { fetched: [], skipWaiting: 0, claim: 0, preload: 0 };
 	const caches = fakeCacheStorage();
 	const self = {
 		location: new URL("/service-worker.js", ORIGIN),
@@ -72,6 +75,8 @@ function startWorker({ respond = fromNetwork, clients = {} } = {}) {
 		skipWaiting: () => {
 			calls.skipWaiting++;
 		},
+		// Absent in browsers without navigation preload.
+		registration: navigationPreload ? { navigationPreload: { enable: async () => { calls.preload++; } } } : {},
 		clients: {
 			claim: async () => {
 				calls.claim++;
@@ -105,7 +110,7 @@ function startWorker({ respond = fromNetwork, clients = {} } = {}) {
 		// Resolves to the worker's response, or undefined when it lets the browser handle the request.
 		fetch(url, init) {
 			let response;
-			listeners.fetch({ request: request(url, init), respondWith: (promise) => { response = promise; } });
+			listeners.fetch({ request: request(url, init), preloadResponse: Promise.resolve(init?.preload), respondWith: (promise) => { response = promise; } });
 			return response;
 		},
 	};
@@ -118,8 +123,8 @@ describe("service worker lifecycle", () => {
 
 		const [name, shell] = [...worker.caches.stores][0];
 		expect(name).toMatch(/^reddont-v.+-static$/);
+		// Not "/": each install would load a whole feed from Reddit again.
 		expect([...shell.entries.keys()].map((url) => new URL(url).pathname)).toEqual([
-			"/",
 			"/styles.css",
 			"/mobile.css",
 			"/desktop.css",
@@ -145,6 +150,11 @@ describe("service worker lifecycle", () => {
 
 		expect([...worker.caches.stores.keys()].sort()).toEqual([...current, "another-app"].sort());
 		expect(worker.calls.claim).toBe(1);
+		expect(worker.calls.preload).toBe(1);
+
+		const older = startWorker({ navigationPreload: false });
+		await older.activate();
+		expect(older.calls.claim).toBe(1);
 	});
 });
 
@@ -173,6 +183,27 @@ describe("service worker requests", () => {
 		worker.goOffline();
 		expect(await (await worker.fetch("/styles.css")).text()).toBe("network /styles.css");
 		await expect(worker.fetch("/comments.js")).rejects.toThrow("Failed to fetch");
+	});
+
+	test("a page's versioned styles fall back to the copy cached on install", async () => {
+		const worker = startWorker();
+		await worker.install();
+		await worker.fetch("/mobile.css?v=1");
+
+		worker.goOffline();
+		expect(await (await worker.fetch("/styles.css?v=1")).text()).toBe("cached /styles.css");
+		// The exact version wins over the installed copy.
+		expect(await (await worker.fetch("/mobile.css?v=1")).text()).toBe("network /mobile.css");
+	});
+
+	test("a page the browser requested while the worker started isn't requested again", async () => {
+		const worker = startWorker();
+		const response = await worker.fetch("/r/test", { preload: new Response("preloaded") });
+
+		expect(await response.text()).toBe("preloaded");
+		expect(worker.calls.fetched).toEqual([]);
+		worker.goOffline();
+		expect(await (await worker.fetch("/r/test")).text()).toBe("preloaded");
 	});
 
 	test("images and icons come from the cache once stored", async () => {

@@ -5,7 +5,6 @@ const OFFLINE_PAGE = '/offline';
 
 // Static assets to cache on install
 const STATIC_ASSETS = [
-  '/',
   '/styles.css',
   '/mobile.css',
   '/desktop.css',
@@ -48,6 +47,8 @@ self.addEventListener('activate', (event) => {
             })
         );
       })
+      // Request a page while the worker starts, rather than after it has.
+      .then(() => self.registration.navigationPreload && self.registration.navigationPreload.enable())
       .then(() => self.clients.claim()) // Take control immediately
   );
 });
@@ -93,7 +94,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkOnly(request));
   } else {
     // HTML pages: Network first, fallback to cache, then offline page
-    event.respondWith(networkFirstWithOffline(request));
+    event.respondWith(networkFirstWithOffline(request, event.preloadResponse));
   }
 });
 
@@ -144,7 +145,8 @@ async function networkFirstCacheFallback(request, cacheName) {
     }
     return response;
   } catch (error) {
-    const cached = await cache.match(request);
+    // Pages ask for a file's version (?v=); the copy cached on install has none.
+    const cached = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
     if (cached) {
       return cached;
     }
@@ -158,9 +160,9 @@ async function networkOnly(request) {
 }
 
 // Strategy 3: Network first with offline fallback (for HTML pages)
-async function networkFirstWithOffline(request) {
+async function networkFirstWithOffline(request, preloadResponse) {
   try {
-    const response = await fetch(request);
+    const response = await preloadResponse || await fetch(request);
 
     // Cache successful responses
     if (response.ok) {

@@ -29,6 +29,9 @@ globalThis.fetch = async (input) => {
 	if (q === "broken") return new Response("<html>unavailable</html>", { status: 503 });
 	// An image for MEDIA_PROXY to fetch.
 	if (url.hostname === "i.redd.it") {
+		if (url.pathname === "/drawing.svg") {
+			return new Response(`<svg xmlns="http://www.w3.org/2000/svg">${"<g/>".repeat(1000)}</svg>`, { headers: { "content-type": "image/svg+xml" } });
+		}
 		return new Response("jpeg bytes", { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=604800" } });
 	}
 	if (url.pathname === "/subreddits/search.json") {

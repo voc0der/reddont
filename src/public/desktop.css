@@ -1278,6 +1278,13 @@ body[data-theme="light"] .linkflairlabel.is-dark {
   background: #000000;
 }
 
+/* A video in a listing opens at its own size, within the limits above, so
+   nothing moves when its poster and first frame arrive. */
+.post-container details .image-viewer video[style*="--video-width"] {
+  width: min(100%, var(--video-width) * 1px, 80vh * var(--video-width) / var(--video-height));
+  aspect-ratio: var(--video-width) / var(--video-height);
+}
+
 .gallery-controls {
   display: flex;
   align-items: center;

@@ -151,20 +151,21 @@ mixin post(p, currentUrl, rank)
           //- Hidden thumbnails (card view on phones) must not download.
           - var thumbLoading = query.view == "card" ? "lazy" : false
           if isPostGallery(p)
-            - var item = (p.over_18 && !showNsfwThumbnails ? `/nsfw.svg` : p.spoiler ? `/spoiler.svg` : postGalleryItems(p)[0].url)
-            img(src=mediaUrl(item) loading=thumbLoading onclick=toggleCall onkeydown=onkeydown tabindex="0" role="button" aria-label="Expand gallery")
+            - var thumb = p.over_18 && !showNsfwThumbnails ? { src: '/nsfw.svg' } : p.spoiler ? { src: '/spoiler.svg' } : thumbnailImage(p, useHighRes, true)
+            img(src=thumb.src srcset=thumb.srcset sizes=thumb.sizes loading=thumbLoading onclick=toggleCall onkeydown=onkeydown tabindex="0" role="button" aria-label="Expand gallery")
           else if isPostImage(p)
-            - var url = postThumbnail(p, useHighRes, showNsfwThumbnails)
-            img(src=url loading=thumbLoading onclick=toggleCall onkeydown=onkeydown tabindex="0" role="button" aria-label="Expand image")
+            - var thumb = thumbnailImage(p, useHighRes, showNsfwThumbnails)
+            img(src=thumb.src srcset=thumb.srcset sizes=thumb.sizes loading=thumbLoading onclick=toggleCall onkeydown=onkeydown tabindex="0" role="button" aria-label="Expand image")
           else if isPostVideo(p)
             - var decodedVideos = decodePostVideoUrls(p)
             - var videoSrc = useHighRes ? (decodedVideos[2] || decodedVideos[3]) : (decodedVideos[3] || decodedVideos[2])
             - var alternateVideoSrc = videoSrc == decodedVideos[2] ? decodedVideos[3] : decodedVideos[2]
-            video.preview-video(playsinline="" webkit-playsinline="" muted="" loop="" preload="none" onclick=toggleCall onkeydown=onkeydown src=(videoSrc || false) data-preview-src=(videoSrc || false) data-preview-fallback-src=(alternateVideoSrc || false) poster=decodedVideos[4] tabindex="0" role="button" aria-label="Expand video")
+            video.preview-video(playsinline="" webkit-playsinline="" muted="" loop="" preload="none" onclick=toggleCall onkeydown=onkeydown src=(videoSrc || false) data-preview-src=(videoSrc || false) data-preview-fallback-src=(alternateVideoSrc || false) poster=videoPoster(p, 320) tabindex="0" role="button" aria-label="Expand video")
           else if linkPost
             if linkThumb
               a(href=safeExternalUrl(p.url) aria-label=`Open ${p.domain}`)
-                img(src=postThumbnail(p, useHighRes, showNsfwThumbnails) loading="lazy")
+                - var thumb = thumbnailImage(p, useHighRes, showNsfwThumbnails)
+                img(src=thumb.src srcset=thumb.srcset sizes=thumb.sizes loading="lazy")
                 span.m-thumb-badge.m-only(aria-hidden="true")
                   +icon("external")
             else
@@ -216,7 +217,10 @@ mixin post(p, currentUrl, rank)
             else if isPostVideo(p)
               - var decodedVideos = decodePostVideoUrls(p)
               - var fallbackVideo = decodedVideos[2] || decodedVideos[3]
-              video.expanded-video(playsinline="" webkit-playsinline="" controls="" muted="" preload="none" onpointerdown=`initVideoPlayer(this, false)` onkeydown=`initVideoPlayer(this, false)` onplay=`initVideoPlayer(this, true)` src=(fallbackVideo || false) data-fallback-url=(fallbackVideo || false) data-hls-url=decodedVideos[0] data-dash-url=decodedVideos[1] poster=decodedVideos[4])
+              //- desktop.css sizes the player from this, before its poster loads.
+              - var media = getPostData(p).secure_media && getPostData(p).secure_media.reddit_video
+              - var videoSize = media && media.width > 0 && media.height > 0 ? `--video-width:${Number(media.width)};--video-height:${Number(media.height)}` : false
+              video.expanded-video(style=videoSize playsinline="" webkit-playsinline="" controls="" muted="" preload="none" onpointerdown=`initVideoPlayer(this, false)` onkeydown=`initVideoPlayer(this, false)` onplay=`initVideoPlayer(this, true)` src=(fallbackVideo || false) data-fallback-url=(fallbackVideo || false) data-hls-url=decodedVideos[0] data-dash-url=decodedVideos[1] poster=(detailsOpen ? decodedVideos[4] : false) data-poster=(detailsOpen ? false : decodedVideos[4] || false))
             else if linkPost
               a.expanded-link(href=safeExternalUrl(p.url))
                 | Open #{p.domain} ↗

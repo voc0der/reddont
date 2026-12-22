@@ -1,3 +1,4 @@
+const compression = require("compression");
 const express = require("express");
 const rateLimit = require("express-rate-limit");
 const path = require("node:path");
@@ -26,7 +27,9 @@ const {
 	proxiedMediaUrl,
 	scheduleMediaCacheSweeps,
 } = require("./mediaProxy");
+const { createAssets } = require("./utils/assets");
 const { localizeRedditLinks } = require("./utils/redditLinks");
+const { warmTemplates } = require("./utils/templates");
 
 // CSRF protection is reddont's own double-submit token check, below (the
 // csrf_token cookie against the form's _csrf field or X-CSRF-Token).
@@ -43,6 +46,9 @@ try {
 }
 const { key: JWT_KEY, generated: jwtKeyGenerated } = jwtKey;
 const httpBinding = process.env.HTTP_BINDING || "0.0.0.0";
+const PUBLIC_DIR = path.join(__dirname, "public");
+const VIEWS_DIR = path.join(__dirname, "views");
+const DASH_DIR = path.join(__dirname, "..", "node_modules", "dashjs", "dist", "modern", "umd");
 // Templates open links to Reddit in comments and posts here; see postUtils.pug.
 app.locals.localizeRedditLinks = localizeRedditLinks;
 
@@ -179,8 +185,14 @@ async function bootstrap() {
 		logger.error("OIDC initialization failed; continuing without OIDC.", err);
 	}
 
-	app.set("views", path.join(__dirname, "views"));
+	app.set("views", VIEWS_DIR);
 	app.set("view engine", "pug");
+	// Express keeps compiled templates only when NODE_ENV is production.
+	// Without that every page compiled its templates again, which took 100 times
+	// as long as filling them in and held up every other request meanwhile.
+	// NODE_ENV=development compiles each time, to show edits to templates.
+	const keepTemplates = process.env.NODE_ENV !== "development";
+	app.set("view cache", keepTemplates);
 
 	// Browser security headers on every response, static files included. Other
 	// sites may not frame reddont, which holds Reddit credentials and one-click
@@ -195,6 +207,18 @@ async function bootstrap() {
 		});
 		next();
 	});
+
+	// Pages, styles, scripts and the API's JSON and feeds go out compressed, at
+	// about a tenth of their size. The media proxy passes Reddit's bytes on as
+	// they are. A page's CSRF token can't be guessed from compressed sizes
+	// (BREACH): a request another site starts comes without the SameSite=Strict
+	// CSRF cookie, so each one's page holds a new token.
+	app.use(
+		compression({
+			filter: (req, res) =>
+				!req.originalUrl.startsWith(`${MEDIA_PROXY_PREFIX}/`) && compression.filter(req, res),
+		}),
+	);
 
 	// CRITICAL: Set trust proxy BEFORE any cookie/session middleware.
 	// Forwarded headers count only from a trusted proxy (see proxyTrust.js).
@@ -226,14 +250,16 @@ async function bootstrap() {
 	// Form encoding can use nine bytes per character in a 40,000-character text post.
 	app.use("/reddit/submit", express.urlencoded({ extended: false, limit: "384kb" }));
 	app.use(express.urlencoded({ extended: true }));
-	app.use(express.static(path.join(__dirname, "public")));
+	const assets = createAssets([
+		["/vendor/", DASH_DIR],
+		["/", PUBLIC_DIR],
+	]);
+	app.locals.assetUrl = assets.assetUrl;
+	app.use(express.static(PUBLIC_DIR, { setHeaders: assets.setHeaders }));
 	app.use(express.static(path.join(__dirname, "assets")));
 	// Serve dash.js from our own origin; privacy browsers (Brave, Vanadium)
 	// block third-party CDN scripts, which broke hosted-video playback (#24).
-	app.use(
-		"/vendor",
-		express.static(path.join(__dirname, "..", "node_modules", "dashjs", "dist", "modern", "umd")),
-	);
+	app.use("/vendor", express.static(DASH_DIR, { setHeaders: assets.setHeaders }));
 	// The key-authenticated API is mounted ahead of the cookie, CSRF, and
 	// browser rate-limit middlewares: it is stateless, uses no cookies, and
 	// enforces its own source-address whitelist and rate limit.
@@ -298,6 +324,11 @@ async function bootstrap() {
 
 	app.use("/", routes);
 
+	// The first reader shouldn't wait for templates to compile either.
+	const warm = () => {
+		if (keepTemplates) warmTemplates(VIEWS_DIR);
+	};
+
 	const sslCertPath = process.env.REDDONT_SSL_CERT_PATH;
 	const sslKeyPath = process.env.REDDONT_SSL_KEY_PATH;
 
@@ -317,6 +348,7 @@ async function bootstrap() {
 			const port = process.env.REDDONT_PORT || 3000;
 			httpsServer.listen(port, httpBinding, () => {
 				logger.info(`HTTPS server started on port ${port}`);
+				warm();
 			});
 		} catch (err) {
 			logger.error("Failed to load SSL certificate or key:", err.message);
@@ -327,6 +359,7 @@ async function bootstrap() {
 		const port = process.env.REDDONT_PORT || 3000;
 		const server = app.listen(port, httpBinding, () => {
 			logger.info(`HTTP server started on port ${server.address().port}`);
+			warm();
 		});
 	}
 }

@@ -22,6 +22,10 @@ development its own data directory. Set `JWT_SECRET_KEY` in your local
 environment if you want sessions to survive restarts. It must be at least 32
 characters, such as the output of `openssl rand -hex 32`.
 
+reddont compiles each Pug template once and keeps it until it stops. Set
+`NODE_ENV=development` to compile them for every page instead, so that edits to
+a template show on the next reload.
+
 `REDDONT_PORT` changes the listener port. Set any credentials through local
 environment configuration, and keep them out of source control.
 
@@ -62,7 +66,7 @@ and the commands to reproduce and refresh it.
 | `src/geddit.js`, `src/redditAuth.js` | Upstream requests and per-user Reddit credentials. |
 | `src/views/`, `src/mixins/` | Pug pages and reusable UI. |
 | `src/public/` | Shared `styles.css`, phone `mobile.css`, desktop `desktop.css`, the service worker, the web app manifest, and icons. |
-| `src/utils/` | Feed serialization and HTML decoding. |
+| `src/utils/` | Feed serialization, HTML decoding, versioned asset addresses, and template warm-up. |
 | `branding/` | The logo's vector sources, wordmarks, and PNG sizes. |
 
 ## Nix

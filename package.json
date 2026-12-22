@@ -18,6 +18,7 @@
 		"typescript": "^5.6.3 || ^7.0.0"
 	},
 	"dependencies": {
+		"compression": "^1.8.2",
 		"cookie-parser": "^1.4.7",
 		"dashjs": "^5.2.0",
 		"express": "^5.2.1",

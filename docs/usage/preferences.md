@@ -9,7 +9,7 @@ so other people on the same instance can use different settings.
 | --- | --- | --- |
 | Read-only | On | Uncheck to create posts, vote, and reply with your own saved Reddit credential. An administrator can lock this setting on for the instance. |
 | Never Ending Reddit | Off | Load more feed posts and comments as you scroll. |
-| High Resolution Thumbnails | On | Request higher-quality preview images and video thumbnails. |
+| High Resolution Thumbnails | On | Request preview images as sharp as your screen shows them, and higher-quality video thumbnails. |
 | Don't hide thumbnails for 18+ content | Off | Reveal adult-content thumbnails by default. |
 | Enable saved posts and comments | Off | Add **save** to posts and comments, and a **saved** page. See [saving](browsing.md#save-posts-and-comments). |
 | Collapse comments that Reddit collapses | On | Start comments Reddit folds, such as those with a comment score below threshold, collapsed. See [comments](browsing.md#choose-how-posts-look). |

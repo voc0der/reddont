@@ -38,23 +38,48 @@ mixin head(title)
         });
       }
 
-    //- Styles
-    link(rel="stylesheet", href="/styles.css")
+    //- Styles and scripts. assetUrl (src/utils/assets.js) adds a version to
+    //- each address, so browsers keep the files until they change.
+    - var asset = (url) => typeof assetUrl === 'function' ? assetUrl(url) : url
+    link(rel="stylesheet", href=asset('/styles.css'))
     //- Phones get reddit's mobile web layout, set in the system font like reddit.
-    link(rel="stylesheet", href="/mobile.css" media="(max-width: 767px)")
+    link(rel="stylesheet", href=asset('/mobile.css') media="(max-width: 767px)")
     //- Everything wider gets old reddit as Reddit Enhancement Suite shows it.
     //- The query is the exact complement of mobile.css's, so no width
     //- (fractional zoom included) falls between the two.
-    link(rel="stylesheet", href="/desktop.css" media="not all and (max-width: 767px)")
+    link(rel="stylesheet", href=asset('/desktop.css') media="not all and (max-width: 767px)")
     if theme
-      link(rel="stylesheet", href=`/${theme}.css`)
-    script(src="/vendor/dash.all.min.js" defer)
-    script(src="/comments.js" defer)
+      link(rel="stylesheet", href=asset(`/${theme}.css`))
+    script(src=asset('/comments.js') defer)
     if canWrite
-      script(src="/votes.js" defer)
-      script(src="/replies.js" defer)
-      script(src="/edits.js" defer)
+      script(src=asset('/votes.js') defer)
+      script(src=asset('/replies.js') defer)
+      script(src=asset('/edits.js') defer)
+    //- dash.js is bigger than the rest of a page put together, so only pages
+    //- with a hosted video load it, once everything else has.
+    meta(name="dash-player" content=asset('/vendor/dash.all.min.js'))
     script.
+      var dashLoading;
+
+      //- Resolves once dash.js has loaded, or failed to.
+      function loadDash() {
+        if (!dashLoading) {
+          dashLoading = new Promise(function (resolve) {
+            var script = document.createElement('script');
+            script.onload = script.onerror = resolve;
+            script.src = document.querySelector('meta[name="dash-player"]').content;
+            document.head.appendChild(script);
+          });
+        }
+        return dashLoading;
+      }
+
+      window.addEventListener('load', function () {
+        if (!document.querySelector('video.expanded-video[data-dash-url]:not([data-dash-url=""])')) return;
+        if (window.requestIdleCallback) requestIdleCallback(loadDash, { timeout: 3000 });
+        else setTimeout(loadDash, 500);
+      });
+
       //- Initialize DASH before interaction so Reddit's separate audio and
       //- video streams are attached before a mobile browser enters native
       //- fullscreen. DASH/HLS errors restore the same proven MP4 used by
@@ -104,6 +129,17 @@ mixin head(title)
 
         if (video.dataset.playerInitialized) {
           if (resume) playVideo(video);
+          return;
+        }
+
+        //- A reader quicker than dash.js gets the player once it's here, unless
+        //- they have closed the post again. Until then the plain MP4 plays.
+        if (dashUrl && !window.dashjs && !video.dataset.dashAwaited) {
+          video.dataset.dashAwaited = '1';
+          loadDash().then(function () {
+            if (!video.closest('details:not([open])')) initVideoPlayer(video, resume || !video.paused);
+            else delete video.dataset.dashAwaited;
+          });
           return;
         }
 
@@ -623,9 +659,23 @@ mixin head(title)
         });
       })();
 
-      document.addEventListener('DOMContentLoaded', function () {
-        initVideoPreviews(document);
+      //- A closed post's poster would download with the page, though nothing
+      //- shows it. toggle doesn't bubble, so listen as it goes down.
+      document.addEventListener('toggle', function (event) {
+        if (!event.target.open || !event.target.querySelectorAll) return;
+        event.target.querySelectorAll('video[data-poster]').forEach(function (video) {
+          video.poster = video.dataset.poster;
+          delete video.dataset.poster;
+        });
+      }, true);
 
+      //- Previews start once the page has loaded, so they don't compete with
+      //- its styles and thumbnails; their posters show until then.
+      window.addEventListener('load', function () {
+        initVideoPreviews(document);
+      });
+
+      document.addEventListener('DOMContentLoaded', function () {
         document.addEventListener('visibilitychange', function () {
           document.querySelectorAll('video.preview-video').forEach(function (video) {
             if (document.hidden || !isVideoInViewport(video)) {

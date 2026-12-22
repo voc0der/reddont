@@ -74,7 +74,7 @@ test("Read-only starts checked and old preference forms preserve it. Rechecking 
 	expect(page).toContain('href="/reddit/reply/post1/c1" data-inline-reply');
 	expect(page).toContain('<form class="inline-reply post-comment" action="/reddit/reply/post1" method="post">');
 	expect(page).toContain(`<input type="hidden" name="_csrf" value="${csrf}"><textarea name="text"`);
-	expect(page).toContain('src="/replies.js"');
+	expect(page).toContain('src="/replies.js?v=');
 	for (const id of ["t3_post1", "t1_c1"]) expect(page).toContain(`data-vote-id="${id}"`);
 	await request("/update-preferences", [["readOnly", "0"], ["readOnly", "1"]]);
 	for (const action of actions) expect((await request(...action)).status).toBe(403);
@@ -258,7 +258,7 @@ test("a comment on the post itself, from the form above the comments, comes back
 	credential({ authorization: "Bearer mine" });
 	for (const closed of ["locked1", "archived1"]) {
 		const discussion = await (await request(`/comments/${closed}`)).text();
-		expect(discussion).toContain('src="/replies.js"');
+		expect(discussion).toContain('src="/replies.js?v=');
 		expect(discussion).not.toContain("post-comment");
 		expect(discussion).not.toContain(`action="/reddit/reply/${closed}"`);
 	}
@@ -278,7 +278,7 @@ test("the reader's own posts and comments offer edit and delete, found by the ac
 	credential({ authorization: "Bearer own" });
 	const count = server.requests().length;
 	const page = await (await request("/comments/post1")).text();
-	expect(page).toContain('src="/edits.js"');
+	expect(page).toContain('src="/edits.js?v=');
 	// The comment is the account's, and its source starts the edit form,
 	// decoded once: pug escapes it again for the page.
 	expect(page).toMatch(/<li class="own-action"><a href="\/reddit\/edit\/post1\/c1" data-inline-edit[^>]*>edit<\/a><\/li>/);
