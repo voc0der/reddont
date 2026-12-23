@@ -34,10 +34,12 @@ const METADATA = {
 	subject_types_supported: ["public"],
 	id_token_signing_alg_values_supported: ["RS256"],
 	code_challenge_methods_supported: ["S256"],
-	token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
 };
 
-function createFakeIdp({ clientId, clientSecret, onRequest = () => {} }) {
+// `authMethods` are the ways the client may prove itself at the token endpoint;
+// the provider refuses any other.
+function createFakeIdp({ clientId, clientSecret, authMethods = ["client_secret_basic", "client_secret_post"], onRequest = () => {} }) {
+	const metadata = { ...METADATA, token_endpoint_auth_methods_supported: authMethods };
 	const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
 	const userinfo = new Map();
 
@@ -51,7 +53,16 @@ function createFakeIdp({ clientId, clientSecret, onRequest = () => {} }) {
 			const valid = body.get("client_id") === clientId && body.get("client_secret") === clientSecret;
 			return { method: "client_secret_post", valid };
 		}
-		return { method: "none", valid: false };
+		if (body.has("client_assertion")) {
+			let valid = body.get("client_assertion_type") === "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+			try {
+				jwt.verify(body.get("client_assertion"), clientSecret, { algorithms: ["HS256"], audience: ISSUER, issuer: clientId, subject: clientId });
+			} catch {
+				valid = false;
+			}
+			return { method: "client_secret_jwt", valid };
+		}
+		return { method: "none", valid: body.get("client_id") === clientId };
 	}
 
 	function tokenResponse({ claims, nonce, userinfo: info, refreshToken, expiresIn = 3600 }) {
@@ -111,12 +122,12 @@ function createFakeIdp({ clientId, clientSecret, onRequest = () => {} }) {
 
 		switch (url.pathname) {
 			case "/.well-known/openid-configuration":
-				return Response.json(METADATA);
+				return Response.json(metadata);
 			// Another issuer here, which names no page to send readers to.
 			case "/incomplete/.well-known/openid-configuration":
-				return Response.json({ ...METADATA, issuer: `${ISSUER}/incomplete`, authorization_endpoint: undefined });
+				return Response.json({ ...metadata, issuer: `${ISSUER}/incomplete`, authorization_endpoint: undefined });
 			case "/token":
-				if (!auth.valid) return oauthError("invalid_client", 401);
+				if (!auth.valid || !authMethods.includes(auth.method)) return oauthError("invalid_client", 401);
 				return token(body);
 			case "/userinfo": {
 				const info = userinfo.get(headers.get("authorization")?.replace(/^Bearer /, ""));

@@ -153,10 +153,13 @@ See [preferences and credentials](../usage/preferences.md#reddit-credentials).
 
 `OIDC_CLIENT_AUTH_METHOD`
 :   Default: `client_secret_post`. Match your provider's token endpoint
-    authentication method. The implementation also recognizes
-    `client_secret_basic`, `client_secret_jwt`, `private_key_jwt`, and `none`,
-    but still requires a client secret and does not expose private-key
-    configuration. Prefer a confidential client with a shared-secret method.
+    authentication method: `client_secret_post`, `client_secret_basic`,
+    `client_secret_jwt`, or `none`. All of them still require
+    `OIDC_CLIENT_SECRET`, though `none` never sends it. Prefer a confidential
+    client with a shared-secret method. There is no setting for a private key,
+    so `private_key_jwt`, like any unknown value, logs a warning and uses the
+    default. A warning is also logged when the provider does not list the
+    method as supported.
 
 `OIDC_AUTO_REGISTER`
 :   Default when omitted: `true`. Create users whose identity does not match

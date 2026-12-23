@@ -15,7 +15,16 @@ let _openid = null;
 let _clientId = null;
 let _clientSecret = null;
 let _redirectUri = null;
-let _clientAuth = null; // Client authentication method
+
+// The values of OIDC_CLIENT_AUTH_METHOD, how reddont proves itself to the
+// provider's token endpoint, and the openid-client function for each.
+const CLIENT_AUTH_METHODS = {
+  client_secret_post: 'ClientSecretPost',
+  client_secret_basic: 'ClientSecretBasic',
+  client_secret_jwt: 'ClientSecretJwt',
+  none: 'None',
+};
+const DEFAULT_CLIENT_AUTH_METHOD = 'client_secret_post';
 
 function _boolEnv(name, defaultValue = false) {
   const v = process.env[name];
@@ -26,6 +35,17 @@ function _boolEnv(name, defaultValue = false) {
 function _getRequiredEnv(name) {
   const v = process.env[name];
   return v && String(v).trim().length > 0 ? String(v).trim() : null;
+}
+
+// The configured method, or the default, with a warning, for one that can't work.
+function _clientAuthMethod() {
+  const method = (_getRequiredEnv('OIDC_CLIENT_AUTH_METHOD') || DEFAULT_CLIENT_AUTH_METHOD).toLowerCase();
+  if (Object.hasOwn(CLIENT_AUTH_METHODS, method)) return method;
+  const reason = method === 'private_key_jwt'
+    ? "OIDC_CLIENT_AUTH_METHOD is private_key_jwt, but reddont has no setting for a private key"
+    : "OIDC_CLIENT_AUTH_METHOD isn't a method reddont knows";
+  logger.warn(`${reason}, so it uses ${DEFAULT_CLIENT_AUTH_METHOD}. Set it to one of ${Object.keys(CLIENT_AUTH_METHODS).join(', ')}.`);
+  return DEFAULT_CLIENT_AUTH_METHOD;
 }
 
 function _deriveEncryptionKey(jwtKey) {
@@ -136,37 +156,23 @@ async function initializeOIDC({ jwtKey } = {}) {
       throw new Error('Could not find discovery function from openid-client');
     }
 
-    _config = await discovery(new URL(issuerUrl), _clientId, _clientSecret);
+    const authMethod = _clientAuthMethod();
+    const authFunction = CLIENT_AUTH_METHODS[authMethod];
+    const createClientAuth = _openid[authFunction] || _openid.default?.[authFunction];
+    if (!createClientAuth) {
+      throw new Error(`Could not find ${authFunction} from openid-client`);
+    }
+
+    // The configuration carries the method to every token request, sign-ins
+    // and refreshes alike.
+    _config = await discovery(new URL(issuerUrl), _clientId, _clientSecret, createClientAuth(_clientSecret));
     logger.debug(`[OIDC] Discovery completed successfully`);
-
-    // Determine client authentication method
-    // Default to client_secret_post (configure IDP to support this method)
-    const authMethod = process.env.OIDC_CLIENT_AUTH_METHOD || 'client_secret_post';
-
-    switch (authMethod.toLowerCase()) {
-      case 'client_secret_post':
-        _clientAuth = _openid.ClientSecretPost || _openid.default?.ClientSecretPost;
-        break;
-      case 'client_secret_jwt':
-        _clientAuth = _openid.ClientSecretJwt || _openid.default?.ClientSecretJwt;
-        break;
-      case 'private_key_jwt':
-        _clientAuth = _openid.PrivateKeyJwt || _openid.default?.PrivateKeyJwt;
-        break;
-      case 'none':
-        _clientAuth = _openid.None || _openid.default?.None;
-        break;
-      case 'client_secret_basic':
-      default:
-        _clientAuth = _openid.ClientSecretBasic || _openid.default?.ClientSecretBasic;
-        break;
-    }
-
-    if (!_clientAuth) {
-      throw new Error(`Could not find client auth method: ${authMethod}`);
-    }
-
     logger.debug(`Using OIDC client authentication method: ${authMethod}`);
+
+    const accepted = _config.serverMetadata().token_endpoint_auth_methods_supported;
+    if (Array.isArray(accepted) && !accepted.includes(authMethod)) {
+      logger.warn(`The OIDC provider doesn't list ${authMethod} among the ways a client can sign in to its token endpoint (${accepted.join(', ')}), so signing in may fail. Set OIDC_CLIENT_AUTH_METHOD to the one your client is registered for.`);
+    }
 
     _encryptionKey = _deriveEncryptionKey(jwtKey);
 
@@ -300,7 +306,7 @@ async function handleCallback(req, { state, nonce, code_verifier } = {}) {
     pkceCodeVerifier: code_verifier,
     expectedState: state,
     expectedNonce: nonce,
-  }, _clientAuth);
+  });
 
   // Extract claims from ID token (claims() is a method in openid-client v6)
   let claims = {};
@@ -441,7 +447,7 @@ async function refreshAccessToken(userId) {
 
   let tokenSet;
   try {
-    tokenSet = await refreshTokenGrant(_config, refreshToken, _clientAuth);
+    tokenSet = await refreshTokenGrant(_config, refreshToken);
   } catch (err) {
     logger.error('OIDC token refresh failed.', err);
     return false;
