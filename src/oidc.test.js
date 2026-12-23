@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { authorizationCode, createFakeIdp, pkceChallenge } = require("./test-support/fake-idp.cjs");
+const logger = require("./logger");
 const oidc = require("./oidc");
 
 const SETTINGS = [
@@ -10,6 +11,7 @@ const SETTINGS = [
 	"OIDC_ADMIN_CLAIM",
 	"OIDC_ADMIN_VALUE",
 	"OIDC_ALLOWED_GROUPS",
+	"OIDC_CLIENT_AUTH_METHOD",
 	"OIDC_CLIENT_ID",
 	"OIDC_CLIENT_SECRET",
 	"OIDC_ENABLED",
@@ -43,15 +45,17 @@ beforeAll(() => {
 	consoleSpies = ["log", "warn", "error"].map((method) => spyOn(console, method).mockImplementation(() => {}));
 });
 
-beforeEach(() => {
+function useProvider(options = {}) {
 	requests = [];
-	const idp = createFakeIdp({
+	globalThis.fetch = createFakeIdp({
 		clientId: PROVIDER.OIDC_CLIENT_ID,
 		clientSecret: PROVIDER.OIDC_CLIENT_SECRET,
 		onRequest: (request) => requests.push(request),
-	});
-	globalThis.fetch = idp.fetch;
-});
+		...options,
+	}).fetch;
+}
+
+beforeEach(() => useProvider());
 
 afterEach(() => {
 	globalThis.fetch = realFetch;
@@ -207,6 +211,68 @@ describe("sign-in", () => {
 	});
 });
 
+describe("client authentication", () => {
+	const tokenRequests = () => requests.filter(({ path: requested }) => requested === "/token");
+	let warned;
+
+	beforeEach(() => { warned = spyOn(logger, "warn").mockImplementation(() => {}); });
+	afterEach(() => warned.mockRestore());
+
+	// Signs in with a client registered for `registered` alone.
+	async function signInAs(setting, registered) {
+		configure({ ...PROVIDER, OIDC_CLIENT_AUTH_METHOD: setting });
+		useProvider({ authMethods: [registered] });
+		expect(await oidc.initializeOIDC({ jwtKey: "jwt-key" })).toBe(true);
+		return signIn();
+	}
+
+	test.each([
+		[undefined, "client_secret_post"],
+		["", "client_secret_post"],
+		["client_secret_post", "client_secret_post"],
+		["client_secret_basic", "client_secret_basic"],
+		[" Client_Secret_Basic ", "client_secret_basic"],
+		["client_secret_jwt", "client_secret_jwt"],
+		["none", "none"],
+	])("OIDC_CLIENT_AUTH_METHOD=%p sends %s", async (setting, method) => {
+		expect((await signInAs(setting, method)).claims.sub).toBe("user-1");
+		expect(tokenRequests().map(({ clientAuthentication }) => clientAuthentication)).toEqual([method]);
+		// The secret itself goes out only with the two methods that send it.
+		expect(tokenRequests()[0].params.client_secret).toBe(method === "client_secret_post" ? "client-secret" : undefined);
+		expect(warned).not.toHaveBeenCalled();
+	});
+
+	test.each([
+		["private_key_jwt", "reddont has no setting for a private key"],
+		["client_secret_typo", "isn't a method reddont knows"],
+		["constructor", "isn't a method reddont knows"],
+	])("OIDC_CLIENT_AUTH_METHOD=%s keeps the default and says why", async (setting, reason) => {
+		expect((await signInAs(setting, "client_secret_post")).claims.sub).toBe("user-1");
+		expect(tokenRequests().map(({ clientAuthentication }) => clientAuthentication)).toEqual(["client_secret_post"]);
+		expect(warned.mock.calls).toHaveLength(1);
+		expect(warned.mock.calls[0][0]).toContain(reason);
+		expect(warned.mock.calls[0][0]).toContain("client_secret_post, client_secret_basic, client_secret_jwt, none");
+	});
+
+	test("warns at startup when the provider doesn't accept the method", async () => {
+		await expect(signInAs("client_secret_basic", "client_secret_post")).rejects.toThrow();
+		expect(warned.mock.calls).toEqual([[
+			"The OIDC provider doesn't list client_secret_basic among the ways a client can sign in to its token endpoint (client_secret_post), so signing in may fail. Set OIDC_CLIENT_AUTH_METHOD to the one your client is registered for.",
+		]]);
+	});
+
+	test("doesn't warn when the provider lists no methods", async () => {
+		configure(PROVIDER);
+		const answer = globalThis.fetch;
+		globalThis.fetch = async (...args) => {
+			const { token_endpoint_auth_methods_supported: _, ...metadata } = await (await answer(...args)).json();
+			return Response.json(metadata);
+		};
+		expect(await oidc.initializeOIDC({ jwtKey: "jwt-key" })).toBe(true);
+		expect(warned).not.toHaveBeenCalled();
+	});
+});
+
 // Dependencies update automatically, so a release of openid-client could drop
 // or change something reddont calls.
 describe("an openid-client that lacks what sign-in needs", () => {
@@ -235,6 +301,14 @@ describe("an openid-client that lacks what sign-in needs", () => {
 			error: "OIDC not enabled",
 			refreshed: false,
 			requests: [],
+		});
+	}, 15000);
+
+	test("does the same without the configured client authentication method", async () => {
+		expect(await signInWithout("ClientSecretPost")).toMatchObject({
+			enabled: false,
+			initError: "Could not find ClientSecretPost from openid-client",
+			error: "OIDC not enabled",
 		});
 	}, 15000);
 

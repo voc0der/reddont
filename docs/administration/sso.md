@@ -39,8 +39,10 @@ environment:
 The issuer URL and proxy IP above are examples. Use the issuer URL provided
 by your identity provider and the direct proxy address seen by reddont.
 Keep the client secret in your deployment's `.env` or secret management.
-The default client authentication method is `client_secret_post`; configure
-the provider to match. The app uses authorization code flow with PKCE.
+The default client authentication method is `client_secret_post`. If your
+provider registers the client for another one, set `OIDC_CLIENT_AUTH_METHOD`
+to [the same method](../reference/environment.md#openid-connect). The app uses
+authorization code flow with PKCE.
 
 Recreate the container, check the logs for successful OIDC initialization,
 and visit `/login`. Discovery or configuration failures leave local login

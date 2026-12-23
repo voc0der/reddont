@@ -52,7 +52,7 @@ services:
       OIDC_CLIENT_SECRET: ""     # required if OIDC_ENABLED=true
       OIDC_REDIRECT_URI: ""      # required if OIDC_ENABLED=true (e.g. https://reddont.example.com/auth/oidc/callback)
       OIDC_SCOPE: "openid profile email"  # default: "openid profile email"
-      OIDC_CLIENT_AUTH_METHOD: "client_secret_post"  # default: client_secret_post
+      OIDC_CLIENT_AUTH_METHOD: "client_secret_post"  # default: client_secret_post (or client_secret_basic, client_secret_jwt, none)
       OIDC_AUTO_REGISTER: "true"          # default: true
       OIDC_FIRST_USER_ADMIN: "true"       # default: true (first ever user becomes admin)
       OIDC_ADMIN_CLAIM: "groups"          # default: groups (supports dotted paths like "realm_access.roles")

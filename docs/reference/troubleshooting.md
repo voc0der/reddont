@@ -49,6 +49,12 @@ and exact callback URL. The logs report initialization failures. Confirm
 that the provider sends the configured group claims and that the user matches
 `OIDC_ALLOWED_GROUPS` when configured.
 
+If the provider refuses the client, often as `invalid_client`, set
+`OIDC_CLIENT_AUTH_METHOD` to the method it has registered for reddont. Up to
+version 0.2.4 the setting had no effect and reddont always sent
+`client_secret_post`, so a value that never mattered can stop sign-in after
+an update.
+
 For missing state or session cookies, check HTTPS, the external hostname,
 and forwarded scheme. Try `/login?bypass_oidc=true` with a known local password
 account. See [SSO](../administration/sso.md).

@@ -269,6 +269,28 @@ describe("provider token refresh", () => {
 	});
 });
 
+describe("single sign-on with another client authentication method", () => {
+	let basic;
+
+	beforeAll(async () => {
+		basic = await startServer("oidc-server.cjs", "oidc-test", { ...PROVIDER, OIDC_CLIENT_AUTH_METHOD: "client_secret_basic" });
+	}, 15000);
+
+	afterAll(() => basic?.stop());
+
+	test("uses it to sign in and to refresh", async () => {
+		const response = await signIn(basic, { claims: { sub: "sub-basic", preferred_username: "basic", groups: ["readers"] }, refreshToken: "rotate-1", expiresIn: 60 });
+		expect(response.headers.get("location")).toBe("/");
+		// The token is close to expiry, so the next page refreshes it.
+		expect((await get(basic, "/dashboard", sessionCookie(response))).status).toBe(200);
+		expect(basic.requests().filter((call) => call.path === "/token").map((call) => [call.params.grant_type, call.clientAuthentication])).toEqual([
+			["authorization_code", "client_secret_basic"],
+			["refresh_token", "client_secret_basic"],
+		]);
+		expect(basic.requests().some((call) => "client_secret" in call.params)).toBe(false);
+	});
+});
+
 describe("single sign-on over HTTPS", () => {
 	const flight = ["oidc_state", "oidc_nonce", "oidc_verifier", "oidc_redirect"];
 	const answer = { claims: { sub: "sub-secure", preferred_username: "secure", groups: ["readers"] } };

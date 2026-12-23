@@ -27,6 +27,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Installing the app, or updating it, no longer loads your home feed from
   Reddit again in the background
 
+### Fixed
+
+- `OIDC_CLIENT_AUTH_METHOD` now takes effect. reddont sent
+  `client_secret_post` whatever it said, so providers that accept only
+  `client_secret_basic` or `client_secret_jwt` refused every sign-in. **If you
+  set it to anything else, check that it matches your provider before
+  updating**; unset, nothing changes. `private_key_jwt` and unknown values
+  still use `client_secret_post`, now with a warning in the log. The log also
+  warns when the provider doesn't list the method in use
+
 ## [0.2.4] - 2026-12-21
 
 ### Added

@@ -1,16 +1,16 @@
 {
   "metric": "JavaScript line coverage",
-  "covered": 3492,
+  "covered": 3501,
   "total": 3508,
-  "percent": 99.54,
+  "percent": 99.8,
   "bunVersion": "1.5.0",
   "tests": {
-    "passed": 595,
+    "passed": 609,
     "skipped": 0,
     "failed": 0
   },
-  "processes": 38,
-  "sourceSha256": "1c1a4e6249072bd76a04d184a5e2db93723ce1ec4a05a7bb50dfc02c423b5b71",
+  "processes": 40,
+  "sourceSha256": "b21f64bccbd78142e74105a85447e11b5ee6a8f11074a67fcac57bb7b482d15a",
   "files": {
     "src/apiAuth.js": {
       "covered": 118,
@@ -57,7 +57,7 @@
       "total": 171
     },
     "src/oidc.js": {
-      "covered": 229,
+      "covered": 238,
       "total": 238
     },
     "src/proxyTrust.js": {
