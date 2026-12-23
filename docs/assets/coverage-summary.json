@@ -10,7 +10,7 @@
     "failed": 0
   },
   "processes": 40,
-  "sourceSha256": "b21f64bccbd78142e74105a85447e11b5ee6a8f11074a67fcac57bb7b482d15a",
+  "sourceSha256": "60e02072726c0a1d1d4c38938c6909c7c54da937cc922da453cb3469aa8fc77b",
   "files": {
     "src/apiAuth.js": {
       "covered": 118,

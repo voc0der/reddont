@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-22
+
 ### Changed
 
 - Pages load much faster, above all the first one. In a test with a new
