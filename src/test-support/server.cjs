@@ -106,6 +106,8 @@ async function withFailingWrites(dataDir, operation, table, run) {
 // the server's queries fail with "database is locked".
 async function withLockedDatabase(dataDir, run) {
 	const db = new Database(path.join(dataDir, "reddont.db"));
+	// The server may be mid-write, so wait for its lock instead of failing at once.
+	db.run("PRAGMA busy_timeout = 5000");
 	db.run("BEGIN EXCLUSIVE");
 	try {
 		return await run();
