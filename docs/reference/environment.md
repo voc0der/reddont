@@ -35,9 +35,10 @@ when unused.
 :   Persistent session-signing secret, also used to derive the encryption key
     for OIDC refresh tokens. Use a long random value, such as the output of
     `openssl rand -hex 32`. It must be at least 32 characters, not counting
-    spaces around it: reddont doesn't start with a shorter one and logs why.
-    Changing it signs everyone out once. Default: a random 256-bit key
-    generated on each start, with a warning in the log; sessions and stored
+    spaces around it, and not a private key, public key or certificate in PEM
+    format, which can't sign sessions: reddont doesn't start with either and
+    logs why. Changing it signs everyone out once. Default: a random 256-bit
+    key generated on each start, with a warning in the log; sessions and stored
     OIDC refresh tokens then last only until the next restart.
 
 `REDDONT_DISABLE_SSL`

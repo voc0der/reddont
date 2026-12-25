@@ -1706,21 +1706,13 @@ router.post("/login", async (req, res) => {
 
 	if (user && (await Bun.password.verify(password, user.password_hash))) {
 		clearLoginFailures(address, username);
-		try {
-			setAuthTokenCookie(res, username, user.id);
-			const redirectTo = getRequestedRedirect(req);
-			return res.redirect(redirectTo);
-		} catch (error) {
-			logger.error("Error signing JWT:", error);
-			res.render("login", {
-				message: "Something went wrong, try again later.",
-			});
-		}
-	} else {
-		recordLoginFailure(address, username);
-		logger.warn(`Failed sign-in for user ${loggedName} from ${address}`);
-		res.render("login", { message: "Invalid credentials, try again." });
+		setAuthTokenCookie(res, username, user.id);
+		const redirectTo = getRequestedRedirect(req);
+		return res.redirect(redirectTo);
 	}
+	recordLoginFailure(address, username);
+	logger.warn(`Failed sign-in for user ${loggedName} from ${address}`);
+	res.render("login", { message: "Invalid credentials, try again." });
 });
 
 // GET /logout (clear JWT and log out user)

@@ -6,9 +6,9 @@ which page or request fails. Remove credentials from logs before sharing them.
 
 ## reddont stops right after starting
 
-If the log says **JWT_SECRET_KEY is shorter than 32 characters, so reddont
-did not start**, replace the key with a long random value and start reddont
-again:
+If the log says **JWT_SECRET_KEY is shorter than 32 characters** or
+**JWT_SECRET_KEY is a private key, public key or certificate**, and that reddont
+did not start, replace the key with a long random value and start reddont again:
 
 ```sh
 printf 'JWT_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" > .env

@@ -36,7 +36,8 @@ const { warmTemplates } = require("./utils/templates");
 // nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage
 const app = express();
 // Before anything listens or opens the database: a JWT_SECRET_KEY too short
-// to keep stops startup here, with the reason in the log.
+// to keep, or that can't sign sessions, stops startup here, with the reason in
+// the log.
 let jwtKey;
 try {
 	jwtKey = resolveJwtKey();
