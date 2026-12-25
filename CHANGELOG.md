@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- reddont no longer starts with a `JWT_SECRET_KEY` that is a private key, public
+  key or certificate in PEM format. It started, but no one could sign in: such a
+  key can't sign a session, or signs one that is then refused. The log now says
+  why reddont stopped and how to make a key with `openssl rand -hex 32`, and
+  never shows the key itself. Any key that lets you sign in today works as before
+
 ## [0.2.5] - 2026-12-22
 
 ### Changed
