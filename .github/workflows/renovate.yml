@@ -18,6 +18,7 @@ on:
       - Documentation
       - Fuzz
       - Gitleaks
+      - Lint
       - Semgrep Security Analysis
       - ZAP
       - zizmor

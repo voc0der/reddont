@@ -9,6 +9,10 @@ The [published summary](../assets/coverage-summary.json) records the covered and
 eligible line counts for every source file, test results, Bun version, and a
 hash of the measured source files.
 
+**100% is required.** `bun run coverage` fails when any eligible line is
+uncovered, and lists those lines. The Lint workflow runs it on every pull
+request and push to `main`, so a change needs tests for every line it adds.
+
 ## Calculate coverage
 
 From the repository root, with Bun 1.4.3 and npm installed:
@@ -92,7 +96,7 @@ and this guide, plus `docs/assets/coverage-summary.json`. Commit those changes
 with the source or test change that affects coverage. The command refuses to
 publish a new measurement
 if tests fail or are skipped, no tests run, a process report is missing, or
-fixture-server coverage is absent. It does not modify the badge on a failed run.
+fixture-server coverage is absent, or any line is uncovered. It does not modify the badge on a failed run.
 
 Keep the same scope when comparing results. The published source hash changes
 when an included file is added, removed, or edited; the per-file counts make

@@ -74,8 +74,9 @@ afterAll(flush);
 		await writeFile(join(workDir, name), collect + code);
 	}
 
+	// Instrumented code is slower, so a busy machine needs more than Bun's 5 seconds a test.
 	const result = Bun.spawn([
-		process.execPath, "test", "--no-env-file", "--only-failures", "--preload", preload, "--reporter=junit",
+		process.execPath, "test", "--no-env-file", "--only-failures", "--timeout=30000", "--preload", preload, "--reporter=junit",
 		`--reporter-outfile=${join(reportDir, "tests.xml")}`,
 	], {
 		cwd: workDir,
@@ -120,6 +121,12 @@ afterAll(flush);
 	await writeFile(join(reportDir, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
 	console.log(`\nJavaScript line coverage: ${covered} / ${total} × 100 = ${percent.toFixed(2)}% (${files.length} files, ${snapshots.length} processes)`);
 	console.log(`Reports: ${relative(root, reportDir)}/`);
+	// Compare the counts: a rounded percentage can say 100.00 with a line missed.
+	const uncovered = map.files().sort().flatMap((name) => {
+		const lines = map.fileCoverageFor(name).getUncoveredLines();
+		return lines.length ? [`  ${name}: ${lines.join(", ")}`] : [];
+	});
+	assert(covered === total, `100% line coverage is required. Not covered:\n${uncovered.join("\n")}`);
 	if (updateBadge) {
 		for (const name of ["readme.md", "docs/development/coverage.md"]) {
 			const path = join(root, name);
