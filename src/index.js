@@ -172,17 +172,13 @@ async function bootstrap() {
 		);
 	}
 	startInstanceRedditOAuth();
-	// Initialize OIDC early so route priority behaves deterministically
-	try {
-		const initialized = await oidc.initializeOIDC({ jwtKey: JWT_KEY });
-		if (initialized) {
-			logger.info("OIDC enabled");
-		} else {
-			logger.info("OIDC not enabled");
-		}
-	} catch (err) {
-		// Graceful degradation: do not prevent server start
-		logger.error("OIDC initialization failed; continuing without OIDC.", err);
+	// Initialize OIDC early so route priority behaves deterministically. When
+	// that fails it logs why and returns false, so the server still starts.
+	const initialized = await oidc.initializeOIDC({ jwtKey: JWT_KEY });
+	if (initialized) {
+		logger.info("OIDC enabled");
+	} else {
+		logger.info("OIDC not enabled");
 	}
 
 	app.set("views", VIEWS_DIR);

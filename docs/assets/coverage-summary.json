@@ -1,31 +1,31 @@
 {
   "metric": "JavaScript line coverage",
-  "covered": 3501,
-  "total": 3508,
-  "percent": 99.8,
+  "covered": 3504,
+  "total": 3504,
+  "percent": 100,
   "bunVersion": "1.5.0",
   "tests": {
-    "passed": 609,
+    "passed": 613,
     "skipped": 0,
     "failed": 0
   },
-  "processes": 40,
-  "sourceSha256": "60e02072726c0a1d1d4c38938c6909c7c54da937cc922da453cb3469aa8fc77b",
+  "processes": 44,
+  "sourceSha256": "b930cd598b0f157e8a053f452ef5bfae2151c41b9dda7cb42cb3f1085068598f",
   "files": {
     "src/apiAuth.js": {
       "covered": 118,
       "total": 118
     },
     "src/auth.js": {
-      "covered": 152,
-      "total": 153
+      "covered": 151,
+      "total": 151
     },
     "src/cookieNames.js": {
       "covered": 3,
       "total": 3
     },
     "src/db.js": {
-      "covered": 64,
+      "covered": 65,
       "total": 65
     },
     "src/geddit.js": {
@@ -33,8 +33,8 @@
       "total": 354
     },
     "src/index.js": {
-      "covered": 171,
-      "total": 172
+      "covered": 170,
+      "total": 170
     },
     "src/invite.js": {
       "covered": 18,
@@ -105,7 +105,7 @@
       "total": 160
     },
     "src/routes/index.js": {
-      "covered": 693,
+      "covered": 697,
       "total": 697
     },
     "src/routes/redditWrites.js": {

@@ -21,12 +21,23 @@ const post = (id) => ({
 	},
 });
 
-// Searches for "nothing" find no results, and searches for "broken" fail.
+// While a file named "unreadable-feed-error" is in the data directory, the
+// template that says a feed failed can't be read, as after a damaged update.
+const readFileSync = fs.readFileSync;
+fs.readFileSync = (file, ...args) => {
+	if (path.basename(String(file)) === "feed-error.pug" && fs.existsSync(path.join(dataDir, "unreadable-feed-error"))) {
+		throw new Error("EIO: i/o error, read");
+	}
+	return readFileSync(file, ...args);
+};
+
+// Searches for "nothing" find no results, and searches for "broken" fail, as
+// does r/broken.
 globalThis.fetch = async (input) => {
 	const url = new URL(input);
 	const q = url.searchParams.get("q");
 	fs.appendFileSync(path.join(dataDir, "requests.jsonl"), `${JSON.stringify({ path: url.pathname, params: Object.fromEntries(url.searchParams) })}\n`);
-	if (q === "broken") return new Response("<html>unavailable</html>", { status: 503 });
+	if (q === "broken" || url.pathname.startsWith("/r/broken/")) return new Response("<html>unavailable</html>", { status: 503 });
 	// An image for MEDIA_PROXY to fetch.
 	if (url.hostname === "i.redd.it") {
 		if (url.pathname === "/drawing.svg") {

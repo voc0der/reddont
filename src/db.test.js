@@ -5,14 +5,15 @@ const os = require("node:os");
 const path = require("node:path");
 
 // Opens the database in a separate process with only the given environment.
-function openDatabase(env) {
+// `volume` stands in for a container's /data; without one, there's no /data.
+function openDatabase(env, volume) {
 	const result = spawnSync(process.execPath, [
 		"run",
 		"--no-env-file",
 		"--preload",
-		path.join(__dirname, "test-support", "no-data-volume.cjs"),
+		path.join(__dirname, "test-support", volume ? "data-volume.cjs" : "no-data-volume.cjs"),
 		path.join(__dirname, "db.js"),
-	], { env: { PATH: process.env.PATH, ...env }, encoding: "utf8" });
+	], { env: { PATH: process.env.PATH, ...(volume && { TEST_DATA_VOLUME: volume }), ...env }, encoding: "utf8" });
 	expect(result.stderr).toBe("");
 	expect(result.status).toBe(0);
 }
@@ -32,6 +33,26 @@ describe("data directory", () => {
 
 			openDatabase({ HOME: path.join(root, "home") });
 			expect(database("home", ".local", "share", "reddont")).toBe(true);
+		} finally {
+			fs.rmSync(root, { recursive: true, force: true });
+		}
+	}, 15000);
+
+	test("uses a container's /data volume, unless REDDONT_DATA_DIR names another", () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-data-dir-"));
+		const database = (...parts) => fs.existsSync(path.join(root, ...parts, "reddont.db"));
+		const volume = path.join(root, "volume");
+		const elsewhere = { HOME: path.join(root, "home"), XDG_DATA_HOME: path.join(root, "xdg") };
+		fs.mkdirSync(volume);
+		try {
+			openDatabase({ ...elsewhere, REDDONT_DATA_DIR: path.join(root, "explicit") }, volume);
+			expect(database("explicit")).toBe(true);
+			expect(database("volume")).toBe(false);
+
+			openDatabase(elsewhere, volume);
+			expect(database("volume")).toBe(true);
+			expect(database("xdg", "reddont")).toBe(false);
+			expect(database("home", ".local", "share", "reddont")).toBe(false);
 		} finally {
 			fs.rmSync(root, { recursive: true, force: true });
 		}

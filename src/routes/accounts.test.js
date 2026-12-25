@@ -2,6 +2,7 @@ const { afterAll, beforeAll, describe, expect, test } = require("bun:test");
 const { Database } = require("bun:sqlite");
 const path = require("node:path");
 const jwt = require("jsonwebtoken");
+const { selfSignedCertificate } = require("../test-support/certificate.cjs");
 const { responseCookies, startServer, withFailingWrites, withLockedDatabase } = require("../test-support/server.cjs");
 
 // The tests run in order and build on the accounts created by earlier ones.
@@ -629,4 +630,34 @@ describe("database failures", () => {
 		});
 		expect(user("unsaved")).toBeNull();
 	});
+});
+
+// A private key is long enough for JWT_SECRET_KEY, so the server starts, but
+// sessions can't be signed with one.
+describe("a session key that can't sign sessions", () => {
+	test("a correct password reports the problem and signs no one in", async () => {
+		const unsigned = await startServer("accounts-server.cjs", "accounts-test", { JWT_SECRET_KEY: selfSignedCertificate().key });
+		const accounts = new Database(path.join(unsigned.dataDir, "reddont.db"));
+		try {
+			accounts.query("INSERT INTO users (username, password_hash) VALUES ('reader', ?)").run(await Bun.password.hash("reader-password"));
+			const signIn = (password) => realFetch(`${unsigned.baseUrl}/login`, {
+				method: "POST",
+				headers: { Cookie: `csrf_token=${csrf}` },
+				body: new URLSearchParams({ _csrf: csrf, username: "reader", password }),
+				redirect: "manual",
+			});
+
+			const response = await signIn("reader-password");
+			expect(response.status).toBe(200);
+			expect(await response.text()).toContain("Something went wrong, try again later.");
+			expect(responseCookies(response).auth_token).toBeUndefined();
+			await unsigned.waitForLog("[ERROR] Error signing JWT:");
+			expect(unsigned.log()).not.toContain("PRIVATE KEY");
+
+			expect(await (await signIn("wrong")).text()).toContain("Invalid credentials, try again.");
+		} finally {
+			accounts.close();
+			await unsigned.stop();
+		}
+	}, 15000);
 });

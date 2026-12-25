@@ -1,6 +1,6 @@
 # Test coverage
 
-[![JavaScript line coverage](https://img.shields.io/badge/coverage-99.80%25-brightgreen)](../assets/coverage-summary.json)
+[![JavaScript line coverage](https://img.shields.io/badge/coverage-100.00%25-brightgreen)](../assets/coverage-summary.json)
 
 The README's **coverage** badge reports JavaScript line coverage from the Bun
 test suite.
@@ -53,6 +53,11 @@ Istanbul. It is covered when a statement on that line runs. A line reached in
 several processes counts once. Sum the line counts across files before dividing;
 do not average file percentages or combine percentages from different tools.
 
+The badge counts lines only. At 100%, the tests run every eligible line, but not
+necessarily every branch: a line counts once any of its outcomes has run.
+Istanbul's statement, function, and branch percentages can be lower. The run prints
+them and saves them in `coverage-summary.json`.
+
 The inventory includes every `.js`, `.cjs`, and `.mjs` application file under
 `src/`, including untested files. These exclusions define the badge's scope:
 
@@ -61,7 +66,7 @@ The inventory includes every `.js`, `.cjs`, and `.mjs` application file under
 | `*.test.*`, `*.spec.*`, and `src/test-support/` | Tests and fixtures are not application code. |
 | Pug templates and their embedded JavaScript | Templates generate code dynamically; that generated code is outside this JavaScript-file metric. Rendering tests still run. |
 | CSS, images, manifests, and other non-JavaScript assets | Not executable JavaScript. |
-| Dependencies, build output, and `dev/` tooling | Third-party, generated, or development-only code. |
+| JavaScript outside `src/`: dependencies, build output, `build.js`, `dev/` tooling, and `docs/javascripts/` | Third-party, generated, or development-only code, and this documentation site's script. |
 
 Standalone browser scripts in `src/public/` **are included**, even when they
 have zero hits. Unit tests run each of them with stand-ins for the browser
