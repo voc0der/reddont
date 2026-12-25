@@ -1,5 +1,6 @@
 const { afterAll, beforeAll, describe, expect, test } = require("bun:test");
 const { Database } = require("bun:sqlite");
+const fs = require("node:fs");
 const path = require("node:path");
 const jwt = require("jsonwebtoken");
 const { startServer, withFailingWrites } = require("../test-support/server.cjs");
@@ -165,6 +166,25 @@ describe("pages", () => {
 		const gone = await get("/r/test/s/Gone1");
 		expect(gone.status).toBe(302);
 		expect(gone.headers.get("location")).toBe("https://www.reddit.com/r/test/s/Gone1");
+	});
+
+	test("infinite scroll still gets JSON when the notice for a failed feed can't be shown", async () => {
+		const unreadable = path.join(server.dataDir, "unreadable-feed-error");
+		fs.writeFileSync(unreadable, "");
+		try {
+			const response = await get("/api/r/broken/posts");
+			expect(response.status).toBe(500);
+			expect(await response.json()).toEqual({ error: "render_error" });
+			await server.waitForLog("[ERROR] Failed to render feed error");
+		} finally {
+			fs.rmSync(unreadable);
+		}
+
+		const response = await get("/api/r/broken/posts");
+		expect(response.status).toBe(502);
+		const body = await response.json();
+		expect(body.error).toBe("upstream_error");
+		expect(body.html).toContain("Feed unavailable");
 	});
 
 	test("media pages show images and videos", async () => {

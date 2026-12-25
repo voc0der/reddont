@@ -88,11 +88,7 @@ function parseRemoteGroups(req) {
 }
 
 function groupsJson(groups) {
-	try {
-		return JSON.stringify(Array.from(new Set(groups)));
-	} catch {
-		return "[]";
-	}
+	return JSON.stringify(Array.from(new Set(groups)));
 }
 
 // Helper function to log token issues

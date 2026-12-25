@@ -100,6 +100,31 @@ describe("server startup", () => {
 		}
 	});
 
+	test("starts without single sign-on when the provider cannot be reached", async () => {
+		const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-startup-"));
+		const app = startApp(dataDir, {
+			OIDC_ENABLED: "true",
+			OIDC_ISSUER_URL: `https://127.0.0.1:${await freePort()}`,
+			OIDC_CLIENT_ID: "reddont",
+			OIDC_CLIENT_SECRET: "client-secret",
+			OIDC_REDIRECT_URI: "https://reddont.test/auth/oidc/callback",
+		});
+		try {
+			await waitForLog(app, "HTTP server started");
+			expect(app.log).toContain("[ERROR] OIDC initialization failed. Falling back to other auth methods.");
+			expect(app.log).toContain("[INFO] OIDC not enabled");
+			expect(app.log).not.toContain("client-secret");
+			const base = `http://127.0.0.1:${app.log.match(/HTTP server started on port (\d+)/)[1]}`;
+			const login = await fetch(`${base}/login`, { redirect: "manual" });
+			expect(login.status).toBe(200);
+			expect(await login.text()).toContain('name="password"');
+		} finally {
+			app.kill();
+			await app.exited;
+			fs.rmSync(dataDir, { recursive: true, force: true });
+		}
+	}, 15000);
+
 	test("stops instead of serving plain HTTP when the TLS files cannot be read", async () => {
 		const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "reddont-startup-"));
 		try {
