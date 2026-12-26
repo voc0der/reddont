@@ -38,24 +38,3 @@ pub async fn verify(password: &str, hash: &str) -> Result<bool, std::io::Error> 
 pub fn random() -> String {
     base64(&random_bytes::<39>())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn hashes_from_earlier_releases_still_verify() {
-        // Bun.password.hash("correct horse").
-        let hash = include_str!("../tests/fixtures/bun-password-hash.txt").trim();
-        assert!(verify("correct horse", hash).await.unwrap());
-        assert!(!verify("correct horsE", hash).await.unwrap());
-        assert!(!verify("correct horse", "not a hash").await.unwrap());
-    }
-
-    #[tokio::test]
-    async fn a_new_hash_verifies_and_keeps_the_settings() {
-        let hash = hash("pa55 w\u{f6}rd").await.unwrap();
-        assert!(hash.starts_with("$argon2id$v=19$m=65536,t=2,p=1$"), "{hash}");
-        assert!(verify("pa55 w\u{f6}rd", &hash).await.unwrap());
-    }
-}

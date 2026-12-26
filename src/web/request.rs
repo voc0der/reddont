@@ -97,6 +97,12 @@ impl Request {
         self.body.get(name).and_then(Value::as_str).unwrap_or("")
     }
 
+    /// A posted field's text, unless there is none. For passwords, so that an
+    /// empty one is never hashed or checked.
+    pub fn filled(&self, name: &str) -> Option<&str> {
+        self.body.get(name)?.as_str().filter(|text| !text.is_empty())
+    }
+
     /// Whether a posted checkbox is checked.
     pub fn is_checked(&self, name: &str) -> bool {
         self.field(name) == "1"

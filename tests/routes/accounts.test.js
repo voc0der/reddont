@@ -1,5 +1,6 @@
 const { afterAll, beforeAll, describe, expect, test } = require("bun:test");
 const { Database } = require("bun:sqlite");
+const fs = require("node:fs");
 const path = require("node:path");
 const jwt = require("jsonwebtoken");
 const { responseCookies, startServer, whilePaused, withFailingWrites, withLockedDatabase } = require("../test-support/server.cjs");
@@ -68,6 +69,8 @@ describe("registration", () => {
 		const owner = user("owner");
 		expect(owner.isAdmin).toBe(1);
 		expect(await Bun.password.verify("owner-password", owner.password_hash)).toBe(true);
+		// The settings every release has used.
+		expect(owner.password_hash).toStartWith("$argon2id$v=19$m=65536,t=2,p=1$");
 	});
 
 	test("later accounts need an invite", async () => {
@@ -239,6 +242,26 @@ describe("password login", () => {
 			expect(await response.text()).toContain(message);
 			expect(responseCookies(response).auth_token).toBeUndefined();
 		}
+	});
+
+	test("signs in with a password hashed by an earlier release, in any script", async () => {
+		// What Bun.password.hash("correct horse") returned.
+		const stored = fs.readFileSync(path.join(__dirname, "../fixtures/bun-password-hash.txt"), "utf8").trim();
+		for (const [username, hash, password, wrong] of [
+			["veteran", stored, "correct horse", "correct horsE"],
+			["accented", await Bun.password.hash("pa55 w\u00f6rd"), "pa55 w\u00f6rd", "pa55 word"],
+		]) {
+			db.query("INSERT INTO users (username, password_hash) VALUES (?, ?)").run(username, hash);
+			const refused = await request("/login", { fields: { username, password: wrong } });
+			expect(await refused.text()).toContain("Invalid credentials, try again.");
+			expect(redirectTarget(await request("/login", { fields: { username, password } }))).toEqual({ path: "/" });
+		}
+
+		// A stored hash that isn't one matches nothing.
+		db.query("INSERT INTO users (username, password_hash) VALUES ('damaged', 'not a hash')").run();
+		const damaged = await request("/login", { fields: { username: "damaged", password: "not a hash" } });
+		expect(damaged.status).toBe(200);
+		expect(await damaged.text()).toContain("Invalid credentials, try again.");
 	});
 
 	test("stops checking a username's password after ten failed sign-ins from one address", async () => {

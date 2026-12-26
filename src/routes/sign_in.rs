@@ -85,10 +85,9 @@ fn failed(request: &Request, message: &str) -> Reply {
 }
 
 pub async fn submit(request: &Request) -> Outcome {
-    let (username, password) = (request.field("username"), request.field("password"));
-    if username.is_empty() || password.is_empty() {
+    let (Some(username), Some(password)) = (request.filled("username"), request.filled("password")) else {
         return Ok(failed(request, "Both username and password are required."));
-    }
+    };
     // The client's own address counts only behind a trusted proxy (see
     // REVERSE_PROXY_WHITELIST); otherwise it's the direct peer's.
     let address = request.client_address();
@@ -144,11 +143,11 @@ pub fn register_page(request: &Request) -> Outcome {
 
 pub async fn register(request: &Request) -> Outcome {
     let admission = admission(request)?;
-    let (username, password) = (request.field("username"), request.field("password"));
-    let confirmation = request.field("confirm_password");
-    if [username, password, confirmation].contains(&"") {
+    let [Some(username), Some(password), Some(confirmation)] =
+        ["username", "password", "confirm_password"].map(|name| request.filled(name))
+    else {
         return Err(refuse(400, "All fields are required"));
-    }
+    };
     let again =
         |message: &str| Ok(Reply::page(request.page().register_page(Some(message), request.param("token"), false)));
     let db = &request.app.db;

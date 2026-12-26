@@ -216,8 +216,8 @@ pub async fn edit(request: &Request, id: &str) -> Outcome {
     let (username, role) = (request.field("username").trim(), request.field("role"));
     // A password sent as anything but text is refused, not ignored.
     let is_text = |name: &str| !truthy(request.body.at(name)) || request.body.at(name).is_string();
-    let password = request.field("password");
-    let matches = is_text("password") && is_text("confirm_password") && password == request.field("confirm_password");
+    let password = request.filled("password");
+    let matches = is_text("password") && is_text("confirm_password") && password == request.filled("confirm_password");
     let problem = if username.is_empty() {
         Some("Username is required.")
     } else if role != "admin" && role != "user" {
@@ -229,7 +229,10 @@ pub async fn edit(request: &Request, id: &str) -> Outcome {
         return Ok(form(&session, &account, false, Some(problem)).await?.with_status(400));
     }
     let change = async {
-        let password_hash = if password.is_empty() { None } else { Some(passwords::hash(password).await?) };
+        let password_hash = match password {
+            Some(password) => Some(passwords::hash(password).await?),
+            None => None,
+        };
         let db = &request.app.db;
         Ok::<_, Box<dyn std::error::Error + Send + Sync>>(db.update_account(
             session.user.id,

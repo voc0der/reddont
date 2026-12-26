@@ -12,11 +12,11 @@
     "total": 414
   },
   "tests": {
-    "passed": 719,
+    "passed": 718,
     "skipped": 0,
     "failed": 0
   },
-  "sourceSha256": "5002595a6dba58e70a05ad829cf7ce44d459778009efce80717407104f1693bf",
+  "sourceSha256": "c8bd43b59b8beb43e140949d7ec47900a0c2e6d4fcca392b30db2a386625a99d",
   "files": {
     "src/api_auth.rs": {
       "covered": 67,
@@ -111,8 +111,8 @@
       "total": 79
     },
     "src/routes/accounts.rs": {
-      "covered": 197,
-      "total": 197
+      "covered": 199,
+      "total": 199
     },
     "src/routes/api.rs": {
       "covered": 320,
@@ -143,8 +143,8 @@
       "total": 65
     },
     "src/routes/sign_in.rs": {
-      "covered": 127,
-      "total": 127
+      "covered": 122,
+      "total": 122
     },
     "src/routes/threads.rs": {
       "covered": 77,
@@ -263,8 +263,8 @@
       "total": 77
     },
     "src/web/request.rs": {
-      "covered": 93,
-      "total": 93
+      "covered": 96,
+      "total": 96
     },
     "src/web/resources.rs": {
       "covered": 65,
