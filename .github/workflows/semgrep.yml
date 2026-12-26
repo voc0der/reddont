@@ -29,11 +29,5 @@ jobs:
 
       # --error fails the job on any finding. Silence a reviewed false
       # positive with a "nosemgrep: <rule id>" comment and a reason above it.
-      # The Pug href rule is a regex that flags every href not written as a
-      # quoted literal, site paths built in template literals included; the
-      # links that carry a URL from Reddit's data pass through safeExternalUrl
-      # (src/mixins/postUtils.pug), which keeps only http and https.
       - name: Run Semgrep
-        run: >-
-          semgrep scan --config=auto --error
-          --exclude-rule javascript.express.security.audit.xss.pug.var-in-href.var-in-href
+        run: semgrep scan --config=auto --error

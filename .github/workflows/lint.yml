@@ -1,6 +1,7 @@
 name: Lint
 
-# The test suite, which has to cover every line of the application's JavaScript.
+# Formatting, Clippy, and the test suite, which has to cover every line of the
+# server's Rust and the browser's JavaScript.
 on:
   push:
     branches: [main]
@@ -12,14 +13,44 @@ permissions:
   contents: read
 
 jobs:
-  coverage:
-    name: Tests and coverage
+  rust:
+    name: Formatting and Clippy
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Update Rust
+        run: rustup update stable --no-self-update
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      # As released, then with the hooks the test suite uses.
+      - name: Clippy
+        run: |
+          cargo clippy --locked --all-targets -- --deny warnings
+          cargo clippy --locked --workspace --all-targets --features test-hooks -- --deny warnings
+
+  coverage:
+    name: Tests and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Update Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup component add llvm-tools
+
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
+        with:
+          tool: cargo-llvm-cov
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:

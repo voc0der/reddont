@@ -17,62 +17,23 @@
         ];
       });
   in {
-    overlays.default = final: prev: let
-      pname = "reddont";
-      version = "0.2.5";
-    in {
-      node_modules = with final;
-        stdenv.mkDerivation {
-          pname = "reddont-node-modules";
-          version = "0.0.1";
-          impureEnvVars =
-            lib.fetchers.proxyImpureEnvVars
-            ++ ["GIT_PROXY_COMMAND" "SOCKS_SERVER"];
-          src = ./.;
-          nativeBuildInputs = [bun];
-          buildInputs = [nodejs-slim_latest];
-          dontConfigure = true;
-          dontFixup = true;
-          buildPhase = ''
-            bun install --no-progress --frozen-lockfile
-          '';
-          installPhase = ''
-            mkdir -p $out/node_modules
-            cp -R ./node_modules/* $out/node_modules
-            ls -la $out/node_modules
-          '';
-          outputHash = "sha256-IHLrUqSzU7v18U+qkm42tUrQMJIcX55vY4cjIeyEcFw=";
-          outputHashAlgo = "sha256";
-          outputHashMode = "recursive";
-        };
-      reddont = with final;
-        stdenv.mkDerivation {
-          inherit pname version;
-          src = ./.;
-          nativeBuildInputs = [makeBinaryWrapper];
-          buildInputs = [bun];
-
-          buildPhase = ''
-            runHook preBuild
-            runHook postBuild
-          '';
-
-          dontFixup = true;
-
-          installPhase = ''
-            runHook preInstall
-
-            mkdir -p $out/bin
-
-            ln -s ${node_modules}/node_modules $out
-            cp -R ./* $out
-
-            makeBinaryWrapper ${bun}/bin/bun $out/bin/$pname \
-            --prefix PATH : ${lib.makeBinPath [bun]} \
-            --add-flags "run --prefer-offline --no-install $out/src/index.js"
-
-          '';
-        };
+    overlays.default = final: prev: {
+      reddont = final.rustPlatform.buildRustPackage {
+        pname = "reddont";
+        version = (final.lib.importTOML ./Cargo.toml).package.version;
+        src = ./.;
+        cargoLock.lockFile = ./Cargo.lock;
+        nativeBuildInputs = [final.pkg-config];
+        buildInputs = [final.aws-lc final.sqlite final.zstd];
+        # The tests run on Bun, with packages from npm: see package.json.
+        doCheck = false;
+        # The program finds these beside its bin folder.
+        postInstall = ''
+          mkdir -p $out/share/reddont
+          cp -R src/public src/assets src/vendor $out/share/reddont
+        '';
+        meta.mainProgram = "reddont";
+      };
     };
 
     devShells = forAllSystems (system: let
@@ -81,6 +42,11 @@
       {
         default = pkgs.mkShell {
           nativeBuildInputs = [
+            pkgs.cargo
+            pkgs.rustc
+            pkgs.clippy
+            pkgs.rustfmt
+            pkgs.rust-analyzer
             pkgs.bun
             pkgs.biome
             pkgs.typescript-language-server
@@ -91,7 +57,7 @@
     packages = forAllSystems (system: let
       pkgs = nixpkgsFor."${system}";
     in {
-      inherit (pkgs) reddont node_modules;
+      inherit (pkgs) reddont;
       default = pkgs.reddont;
     });
 

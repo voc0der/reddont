@@ -25,9 +25,23 @@ when unused.
 :   Base data directory for a non-container installation when neither
     `REDDONT_DATA_DIR` nor `/data` takes precedence.
 
+`REDDONT_RESOURCES`
+:   Folder that holds `public/`, `assets/` and `vendor/`. Default: `src` or
+    `../share/reddont` beside the program, then `src` in the working directory.
+    The container image and the Nix package need no setting.
+
+`NODE_EXTRA_CA_CERTS`
+:   Path of a PEM file with certificate authorities to trust besides the public
+    ones, such as a private one that issued your OIDC provider's certificate.
+    No default. A file that can't be read is ignored, with a warning in the log.
+
+`HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`
+:   Proxy for reddont's own requests to Reddit and the OIDC provider, and the
+    hosts to reach without it. No default.
+
 `PUID` and `PGID`
 :   Container runtime user and group IDs. Default: `1000` for each. Used by
-    the image entrypoint; they do not change the user of a directly launched Bun process.
+    the image entrypoint; they do not change the user of a directly launched process.
 
 ## Login and proxy settings
 
@@ -192,7 +206,8 @@ See [preferences and credentials](../usage/preferences.md#reddit-credentials).
 
 `REDDONT_THEME`
 :   Optional stylesheet name in `src/public`, without `.css`. Default: unset.
-    Separate from each user's theme preference.
+    In the container image that folder is `/home/bun/app/src/public`: mount your
+    stylesheet there. Separate from each user's theme preference.
 
 `LOG_LEVEL`
 :   `debug`, `info`, `warn`, or `error`. Default: `info`. Inspect logs before

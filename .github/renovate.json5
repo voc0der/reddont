@@ -8,8 +8,8 @@
   // main has no branch protection, so GitHub's auto-merge is unavailable. Renovate merges
   // on its own next run, and only once every check on the PR has passed.
   platformAutomerge: false,
-  // Indirect dependencies, where most advisories land, only change when bun.lock is
-  // refreshed.
+  // Indirect dependencies, where most advisories land, only change when Cargo.lock and
+  // bun.lock are refreshed.
   lockFileMaintenance: {
     enabled: true,
     automerge: true,
@@ -27,6 +27,13 @@
       matchUpdateTypes: ['minor', 'patch', 'pin', 'digest'],
       automerge: true,
       minimumReleaseAge: '3 days',
+    },
+    {
+      // src/vendor holds a copy of this package, which someone has to update with it: a
+      // test fails until they do. On its own, it doesn't hold up the other updates.
+      matchPackageNames: ['dashjs'],
+      groupName: null,
+      automerge: false,
     },
   ],
   customManagers: [

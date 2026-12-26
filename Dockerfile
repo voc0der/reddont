@@ -1,38 +1,59 @@
-FROM oven/bun:latest
+# The compiler runs on the building machine's own platform and compiles for the
+# image's, since a compiler emulated for another platform takes many times longer.
+# Its Debian release has to match the final image's, whose C library the program uses.
+FROM --platform=$BUILDPLATFORM rust:1-slim-trixie AS build
+ARG TARGETARCH
+WORKDIR /build
+RUN case "$TARGETARCH" in \
+      amd64) target=x86_64-unknown-linux-gnu compiler=gcc-x86-64-linux-gnu ;; \
+      arm64) target=aarch64-unknown-linux-gnu compiler=gcc-aarch64-linux-gnu ;; \
+      *) echo "reddont is built for amd64 and arm64, not $TARGETARCH." >&2; exit 1 ;; \
+    esac \
+    && apt-get update && apt-get install -y "$compiler" && rm -rf /var/lib/apt/lists/* \
+    && rustup target add "$target" && echo "$target" >/target
+# Lists the crates in the program itself, where the image scans look for them.
+RUN cargo install --locked cargo-auditable --version '^0.7'
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=x86_64-linux-gnu-gcc
+ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
 
-# Copy application files (default WORKDIR in oven/bun is /home/bun/app)
-ADD ./ ./
+# The dependencies on their own, with an empty program, so that a change to
+# reddont's code doesn't compile them again.
+COPY Cargo.toml Cargo.lock ./
+COPY tests/bridge/Cargo.toml tests/bridge/
+RUN mkdir src tests/bridge/src && echo 'fn main() {}' >src/main.rs && touch src/lib.rs tests/bridge/src/lib.rs \
+    && cargo auditable build --release --locked --target "$(cat /target)"
 
-# Install the runtime dependencies only. Development packages such as pug-cli,
-# and the typescript peer dependency, whose native compiler is a Go binary,
-# never run in the image, and their advisories would ship in it anyway. So
-# would the install cache's second copy of every package.
-RUN bun install --production --omit=peer --frozen-lockfile && rm -rf /root/.bun/install/cache
+COPY src src
+RUN touch src/main.rs src/lib.rs \
+    && cargo auditable build --release --locked --target "$(cat /target)" \
+    && cp "target/$(cat /target)/release/reddont" /reddont
+
+FROM debian:trixie-slim
+
+# This folder is from when reddont ran on Bun. Instances mount their stylesheets
+# into its src/public, so it stays.
+WORKDIR /home/bun/app
+COPY LICENSE ./
+COPY src/public src/public
+COPY src/assets src/assets
+COPY src/vendor src/vendor
+COPY --from=build /reddont ./
 
 # Create a directory for data
 RUN mkdir -p /data
-
-# Ensure /home/bun has proper permissions for traversal
-RUN chmod 755 /home/bun
 
 # Set default PUID and PGID
 ENV PUID=1000
 ENV PGID=1000
 
 # The base image is rebuilt only now and then, so take Debian's security
-# updates when this image is built: on 2026-11-05 its apt had a high advisory
-# with a fix released. The entrypoint drops privileges with util-linux's
-# setpriv, part of every Debian image, rather than gosu, a Go binary that only
-# a Debian rebuild would move to a newer Go.
+# updates when this image is built. The entrypoint drops privileges with
+# util-linux's setpriv, part of every Debian image, rather than gosu, a Go binary
+# that only a Debian rebuild would move to a newer Go.
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
 # Add entrypoint script for handling dynamic PUID/PGID
-ADD entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
-
-# Keep working directory as /home/bun/app so bun can find modules
-# The entrypoint will cd to /data if needed
-WORKDIR /home/bun/app
+COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh
 
 # The entrypoint needs root only to create the PUID/PGID user and give it /data
 # and the app, then runs the command as that user.
@@ -41,4 +62,4 @@ ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 # Privileges are dropped by the entrypoint before this command runs.
 # nosemgrep: dockerfile.security.missing-user.missing-user
-CMD ["bun", "run", "src/index.js"]
+CMD ["./reddont"]

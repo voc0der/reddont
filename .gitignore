@@ -193,3 +193,6 @@ __pycache__/
 
 # Local development database directory
 /.local-data/
+
+# Rust build output
+/target

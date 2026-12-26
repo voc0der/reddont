@@ -10,11 +10,7 @@ if (fs.existsSync(path.join(dataDir, "reddont.db"))) {
 	throw new Error("Refusing to seed an existing database.");
 }
 
-const RealDate = Date;
-globalThis.Date = class extends RealDate {
-	constructor(...args) { super(...(args.length ? args : [NOW])); }
-	static now() { return NOW; }
-};
+process.env.REDDONT_TEST_CLOCK = String(NOW);
 
 globalThis.fetch = async (input) => {
 	try {
@@ -26,7 +22,7 @@ globalThis.fetch = async (input) => {
 	}
 };
 
-const { db } = require("../../src/db");
+const { db } = require("../../tests/db");
 const insertUser = db.query("INSERT INTO users (username, isAdmin, themePreference, infiniteScroll, highResThumbnails, redditAuthHeaders) VALUES (?, 1, ?, 0, 1, ?)");
 for (const [index, theme] of ["res", "light", "dark"].entries()) {
 	insertUser.run(`weekend_reader_${theme}`, theme, JSON.stringify({ authorization: "Bearer fictional-gallery-token" }));
@@ -34,4 +30,4 @@ for (const [index, theme] of ["res", "light", "dark"].entries()) {
 		db.query("INSERT INTO subscriptions (user_id, subreddit) VALUES (?, ?)").run(index + 1, sub);
 	}
 }
-require("../../src/index");
+require("../../tests/index");

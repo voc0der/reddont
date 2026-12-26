@@ -19,7 +19,7 @@ Use `docs` for documentation changes and `test` for changes limited to tests.
 
 ## Before opening a PR
 
-- Run `bun test` for application changes. Add or update tests for changed behavior where they help catch regressions.
+- Run `bun run test`, `cargo test --lib`, `cargo clippy --workspace --all-targets --features test-hooks` and `cargo fmt --all` for application changes. Add or update tests for changed behavior where they help catch regressions.
 - Run `bun run coverage` too. Pull requests fail below [100% line coverage](docs/development/coverage.md).
 - Check interface changes in a browser at desktop and mobile widths, including light and dark themes.
 - For documentation changes, follow the [documentation setup](docs/development/documentation.md), run `zensical build --clean --strict`, and preview the edited pages.

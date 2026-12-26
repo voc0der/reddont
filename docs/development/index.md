@@ -1,20 +1,21 @@
 # Local development
 
-The application uses Bun, Express, Pug templates, and SQLite. No frontend
-bundle step is required to run it; Pug templates render on the server.
+The server is written in Rust, with axum, SQLite, and pages written in Rust
+with maud. What runs in the browser, in `src/public/` and `src/views/scripts/`,
+is plain JavaScript and CSS, with no bundle step. The tests are in JavaScript
+and run on Bun.
 
-## Run with Bun
+## Run with Cargo
 
-Install [Bun](https://bun.sh/), then:
+Install [Rust](https://rustup.rs/) 1.90 or newer and a C compiler, then:
 
 ```sh
 git clone https://github.com/voc0der/reddont.git
 cd reddont
-bun install --frozen-lockfile
 REDDONT_DATA_DIR="$PWD/.local-data" \
   REDDONT_DISABLE_SSL=true \
   HTTP_BINDING=127.0.0.1 \
-  bun run src/index.js
+  cargo run
 ```
 
 Open <http://localhost:3000/register> for a fresh database. This gives
@@ -22,27 +23,47 @@ development its own data directory. Set `JWT_SECRET_KEY` in your local
 environment if you want sessions to survive restarts. It must be at least 32
 characters, such as the output of `openssl rand -hex 32`.
 
-reddont compiles each Pug template once and keeps it until it stops. Set
-`NODE_ENV=development` to compile them for every page instead, so that edits to
-a template show on the next reload.
+Pages and the scripts in `src/views/scripts/` are compiled in, so an edit to
+them shows after the next `cargo run`. An edit to a file in `src/public/` shows
+on the next reload.
+
+To run reddont elsewhere without Docker, build it with `cargo build --release`
+and keep `public/`, `assets/` and `vendor/` from `src/` in a `src` folder beside
+`target/release/reddont`, or name their folder in
+[`REDDONT_RESOURCES`](../reference/environment.md#server-and-storage).
 
 `REDDONT_PORT` changes the listener port. Set any credentials through local
 environment configuration, and keep them out of source control.
 
 ## Tests
 
+Install [Bun](https://bun.sh/), then:
+
 ```sh
-bun test
+bun install --frozen-lockfile
+bun run test          # builds reddont, then runs the suite
+cargo test --lib      # the unit tests beside the code
+cargo clippy --workspace --all-targets --features test-hooks
+cargo fmt --all
 ```
 
 The suite covers Reddit credential parsing, API access controls and routes,
-Atom feeds, self-text decoding, post rendering, and the app icons. API
-integration tests open a temporary localhost server and use a temporary SQLite
-database. Run in an environment that permits binding a local port.
+Atom feeds, self-text decoding, post rendering, and the app icons. It starts
+real servers on temporary localhost ports with temporary SQLite databases, and
+calls single functions through a small library, `tests/bridge/`. The files in
+`tests/` that aren't tests, such as `tests/geddit.js`, wrap those calls. Run in
+an environment that permits binding a local port.
+
+`bun run test` builds with the `test-hooks` feature, which lets the suite stand
+in for Reddit, the sender's address and the clock. Such a build sends every
+outside request to the suite, or fails it; a release has none of this code.
+After changing Rust code, run `bun run build` before `bun test` on a single
+file.
 
 With the [screenshot harness dependencies](documentation.md#regenerating-screenshots)
-installed, run `npm --prefix dev/screenshots run test:comments` to check comment
-loading in Chromium. This covers manual and automatic loading at desktop and
+installed and reddont built with `bun run build`, run
+`npm --prefix dev/screenshots run test:comments` to check comment loading in
+Chromium. This covers manual and automatic loading at desktop and
 phone widths across all themes, retries, and navigation without JavaScript. It
 uses a temporary database and simulated upstream responses.
 
@@ -58,28 +79,31 @@ and the commands to reproduce and refresh it.
 
 | Path | Responsibility |
 | --- | --- |
-| `src/index.js` | Server startup, request middleware, CSRF, rate limits, and TLS. |
-| `src/routes/index.js` | Browser routes, account setup, preferences, and SSO callbacks. |
-| `src/routes/api.js` | Read-only JSON and feed endpoints. |
-| `src/db.js` | SQLite schema, data path, and migrations. |
-| `src/auth.js`, `src/oidc.js`, `src/apiAuth.js` | Browser sessions, OIDC, and API authorization. |
-| `src/geddit.js`, `src/redditAuth.js` | Upstream requests and per-user Reddit credentials. |
-| `src/views/`, `src/mixins/` | Pug pages and reusable UI. |
+| `src/main.rs`, `src/app.rs` | Startup, and what the routes share. |
+| `src/web/` | Listening, TLS, request steps such as CSRF and rate limits, replies, and static files. |
+| `src/routes/` | Browser routes, account setup, preferences, SSO callbacks, and in `api.rs` the read-only JSON and feed endpoints. |
+| `src/db.rs` | SQLite schema, data path, and migrations. |
+| `src/auth.rs`, `src/oidc.rs`, `src/api_auth.rs` | Browser sessions, OIDC, and API authorization. |
+| `src/geddit.rs`, `src/reddit_auth.rs`, `src/upstream.rs` | Upstream requests and per-user Reddit credentials. |
+| `src/views/` | Pages and reusable UI, and in `scripts/` the scripts written into them. |
 | `src/public/` | Shared `styles.css`, phone `mobile.css`, desktop `desktop.css`, the service worker, the web app manifest, and icons. |
-| `src/utils/` | Feed serialization, HTML decoding, versioned asset addresses, and template warm-up. |
+| `src/vendor/` | The copy of [dash.js](https://github.com/Dash-Industry-Forum/dash.js) that plays videos. |
+| `src/utils/` | Feed serialization, HTML decoding, and versioned asset addresses. |
+| `src/js.rs` | Reading Reddit's loosely typed JSON. |
+| `tests/` | The test suite, its helpers, and `tests/fuzz/`. |
 | `branding/` | The logo's vector sources, wordmarks, and PNG sizes. |
 
 ## Nix
 
 The repository also contains `flake.nix`, with a development shell,
 `reddont` package, default app, and NixOS module. Enter the development shell
-with `nix develop`; the direct Bun workflow above is the simplest way to work
+with `nix develop`; the direct Cargo workflow above is the simplest way to work
 on the app.
 
-The package's dependency derivation has a fixed output hash. Dependency or
-lockfile changes, including Renovate's, may require updating that hash and
-validating a full Nix build. A successful Bun test run alone does not verify
-Nix packaging.
+The package reads its version from `Cargo.toml` and its dependencies from
+`Cargo.lock`, so neither needs a change in `flake.nix`. `flake.lock` has to pin
+a nixpkgs whose Rust is new enough for `Cargo.toml`. A successful test run alone
+does not verify Nix packaging: run `nix build`.
 
 ## Dependency updates
 
@@ -88,12 +112,15 @@ Nix packaging.
 configured in
 [`.github/renovate.json5`](https://github.com/voc0der/reddont/blob/main/.github/renovate.json5).
 It runs hourly, after every push to `main`, and when a pull request check
-finishes on a `renovate/*` branch. It keeps Bun packages, GitHub Actions, and
-the documentation dependency up to date.
+finishes on a `renovate/*` branch. It keeps crates, Bun packages, GitHub Actions,
+and the documentation dependency up to date.
 
 - Minor and patch updates share one pull request, which merges on its own
   once its checks pass and the release is 3 days old.
 - Majors wait for approval on the Dependency Dashboard issue.
+- `dashjs` gets its own pull request, whose tests fail until the copies in
+  `src/vendor/` are replaced with the package's files. `tests/vendor.test.js`
+  lists them.
 - A daily lockfile refresh updates indirect dependencies and also merges on
   its own.
 - Security fixes skip the wait. Renovate opens them from the repository's

@@ -21,7 +21,7 @@ services:
       # --- Application settings ---
       LOG_LEVEL: "info"          # debug, info (default), warn, error
       RATE_LIMIT: "100"          # max requests per 15-minute window per IP (default: 100)
-      REDDONT_THEME: ""           # optional; name of a CSS file in src/public without ".css" (default: unset)
+      REDDONT_THEME: ""           # optional; name of a CSS file in /home/bun/app/src/public without ".css" (default: unset)
 
       # Set to true to lock Read-only on for every account.
       REDDONT_READ_ONLY: "${REDDONT_READ_ONLY:-false}"

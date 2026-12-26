@@ -28,10 +28,12 @@ trap cleanup EXIT
 docker network create "$id" >/dev/null
 docker run --detach --name "$app" --network "$id" "$image" >/dev/null
 
-# The server listens once startup has finished. The image has no curl, so Bun asks
+# The server listens once startup has finished. The image has no curl, so bash asks
 # the health probe, which the API allows from the container itself.
 healthy() {
-  docker exec "$app" bun -e 'process.exit((await fetch("http://localhost:3000/api/v1/health")).ok ? 0 : 1)' >/dev/null 2>&1
+  docker exec "$app" bash -c 'exec 3<>/dev/tcp/localhost/3000 &&
+    printf "GET /api/v1/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3 &&
+    grep -q "^HTTP/1.1 200 " <&3' >/dev/null 2>&1
 }
 for _ in $(seq 90); do
   healthy && break

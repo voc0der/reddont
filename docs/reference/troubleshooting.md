@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Start with `docker compose logs --tail=100 reddont`, or the terminal output
-when running Bun directly. Note the deployment method, image version, and
+when running it directly. Note the deployment method, image version, and
 which page or request fails. Remove credentials from logs before sharing them.
 
 ## reddont stops right after starting
@@ -126,8 +126,8 @@ can help. A higher local limit does not remove an upstream restriction.
 ## Data is missing or the database cannot be opened
 
 Check the host volume path, `REDDONT_DATA_DIR`, and permissions for `PUID` and
-`PGID`. Outside Docker, also check the account running Bun and its home
-directory. The app chooses a data path at startup; an empty path produces a
+`PGID`. Outside Docker, also check the account running reddont and its
+home directory. The app chooses a data path at startup; an empty path produces a
 new database instead of finding data elsewhere.
 
 Restore a backup only after stopping the app. See

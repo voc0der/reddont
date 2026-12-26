@@ -1,32 +1,18 @@
 {
-	"name": "reddont",
-	"version": "0.2.5",
-	"module": "index.ts",
+	"name": "reddont-tests",
+	"private": true,
 	"type": "module",
 	"scripts": {
-		"test": "bun test",
+		"build": "cargo build --workspace --features test-hooks",
+		"test": "bun run build && bun test --parallel",
 		"coverage": "bun run dev/test-coverage/run.mjs",
 		"fuzz": "bash dev/fuzz/run.sh",
 		"scan:zap": "docker build -t reddont:local . && bash dev/zap/scan.sh reddont:local"
 	},
 	"devDependencies": {
 		"@types/bun": "latest",
-		"fast-check": "^5.0.0",
-		"pug-cli": "^1.0.0-alpha6"
-	},
-	"peerDependencies": {
-		"typescript": "^5.6.3 || ^7.0.0"
-	},
-	"dependencies": {
-		"compression": "^1.8.2",
-		"cookie-parser": "^1.4.7",
 		"dashjs": "^5.2.0",
-		"express": "^5.2.1",
-		"express-rate-limit": "^8.2.1",
-		"he": "^2.0.0",
-		"jsonwebtoken": "^9.0.2",
-		"openid-client": "^6.0.0",
-		"pug": "^3.0.3",
-		"timeago.js": "^4.0.2"
+		"fast-check": "^5.0.0",
+		"jsonwebtoken": "^9.0.2"
 	}
 }

@@ -1,8 +1,9 @@
 /*
  * Desktop layout: old reddit as Reddit Enhancement Suite shows it, with RES
  * night mode for the dark themes, measured from reference screenshots.
- * head.pug loads this file at every width mobile.css does not cover, and
- * styles.css sits in @layer base, so these unlayered rules win outright.
+ * The page head (src/views/layout.rs) loads this file at every width
+ * mobile.css does not cover, and styles.css sits in @layer base, so these
+ * unlayered rules win outright.
  *
  * Lengths are in rem, and 1rem is old reddit's 10px at the browser's default
  * text size. Viewports past 1920px grow it so wide monitors are not stuck
