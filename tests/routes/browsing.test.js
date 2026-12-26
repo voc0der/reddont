@@ -1,6 +1,5 @@
 const { afterAll, beforeAll, describe, expect, test } = require("bun:test");
 const { Database } = require("bun:sqlite");
-const fs = require("node:fs");
 const path = require("node:path");
 const jwt = require("jsonwebtoken");
 const { startServer, withFailingWrites } = require("../test-support/server.cjs");

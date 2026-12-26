@@ -1,6 +1,5 @@
 const { describe, expect, test } = require("bun:test");
 const { render } = require("./render");
-const { proxiedMediaUrl } = require("./mediaProxy");
 
 function basePost() {
 	return {

@@ -1,7 +1,6 @@
 {
 	"name": "reddont-tests",
 	"private": true,
-	"type": "module",
 	"scripts": {
 		"build": "cargo build --workspace --features test-hooks",
 		"test": "bun run build && bun test --parallel",

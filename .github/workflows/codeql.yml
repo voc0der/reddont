@@ -28,6 +28,10 @@ jobs:
         language:
           - javascript-typescript
           - rust
+    env:
+      # Scan a pull request in full. By default it only gets the alerts on lines it
+      # changes, so the others would first fail the check on main.
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"
     steps:
       - name: checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +43,9 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           queries: security-extended,security-and-quality
+          # A cached parse from main outlives a change in package.json that alters how
+          # CodeQL reads the file.
+          trap-caching: false
 
       - name: autobuild
         uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

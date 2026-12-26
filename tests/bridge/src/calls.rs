@@ -197,8 +197,8 @@ pub fn start(name: &str, args: &Value) -> Option<Work> {
         "oidc.finish" => {
             let oidc = OIDC.lock().unwrap().clone();
             Box::pin(async move {
-                let field = |name: &str| text(&args[1][name]).to_string();
-                let finished = oidc.finish(&args[0], &field("state"), &field("nonce"), &field("code_verifier")).await;
+                let field = |name: &str| args[1][name].as_str().ok_or_else(|| format!("the test gives no {name}"));
+                let finished = oidc.finish(&args[0], field("state")?, field("nonce")?, field("code_verifier")?).await;
                 let (tokens, claims) = finished.map_err(|error| error.to_string())?;
                 let tokens = json!({ "refresh_token": tokens.refresh_token, "expires_at": tokens.expires_at });
                 Ok(json!({ "tokenSet": tokens, "claims": claims }))

@@ -1,6 +1,6 @@
 const { describe, expect, test } = require("bun:test");
 const { render } = require("./render");
-const { parseSearchQuery, searchHref } = require("./utils/redditSearch");
+const { parseSearchQuery } = require("./utils/redditSearch");
 
 const user = {
 	username: "reader",

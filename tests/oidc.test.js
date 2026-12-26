@@ -93,7 +93,7 @@ describe("initializeOIDC", () => {
 		expect(oidc.isOIDCEnabled()).toBe(false);
 		expect(requests).toEqual([]);
 		await expect(oidc.getAuthorizationUrl()).rejects.toThrow("OIDC not enabled");
-		await expect(oidc.handleCallback({ query: {} })).rejects.toThrow("OIDC not enabled");
+		await expect(oidc.handleCallback({ query: {} }, { state: "state", nonce: "nonce", code_verifier: "verifier" })).rejects.toThrow("OIDC not enabled");
 		expect(await oidc.refreshAccessToken(1)).toBe(false);
 	});
 
@@ -258,7 +258,7 @@ describe("sign-in", () => {
 	});
 
 	test("rejects an answer that doesn't say who signed in", async () => {
-		await expect(signIn({ claims: undefined }, { checks: { nonce: undefined } })).rejects.toThrow("the token response has no ID token");
+		await expect(signIn({ claims: undefined })).rejects.toThrow("the token response has no ID token");
 		await expect(signIn({ nonce: undefined })).rejects.toThrow("the ID token has no nonce claim");
 		await expect(signIn({ claims: { sub: "" } })).rejects.toThrow("OIDC provider did not return sub claim");
 	});

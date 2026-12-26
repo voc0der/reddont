@@ -22,6 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Back to feed** on a post's page only leads to reddont. A link to a post
   could carry another site's address in `from=`, and the page used it unchecked
+- Pasting a list into **Bulk add** on the subscriptions page can't run code
+  hidden in it. A name is now always shown as plain text, and its × button also
+  works when the name holds a quote
 - Registering from an invite link works after a mistake, such as passwords that
   don't match or a username someone has. The form forgot the invite, so the next
   try said one was required

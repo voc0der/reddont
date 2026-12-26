@@ -17,6 +17,11 @@ class Node {
 	constructor(document) {
 		this.ownerDocument = document;
 		this.parentNode = null;
+		this.listeners = {};
+	}
+
+	addEventListener(type, listener) {
+		this.listeners[type] = [...(this.listeners[type] ?? []), listener];
 	}
 
 	get parentElement() {
@@ -372,7 +377,6 @@ class Document extends ParentNode {
 	constructor(html) {
 		super(null);
 		this.ownerDocument = this;
-		this.listeners = {};
 		this.activeElement = null;
 		this.documentElement = new Element(this, "html");
 		this.head = new Element(this, "head");
@@ -386,11 +390,12 @@ class Document extends ParentNode {
 		return new Element(this, tag);
 	}
 
-	addEventListener(type, listener) {
-		this.listeners[type] = [...(this.listeners[type] ?? []), listener];
+	getElementById(id) {
+		return [...this.descendants()].find((element) => element.id === id) ?? null;
 	}
 
-	// Scripts listen on the document, so an event reaches it by bubbling.
+	// An event bubbles from its target up to the document, even if a listener
+	// moves the target.
 	dispatch(type, target, init = {}) {
 		const event = {
 			type, target, button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...init,
@@ -399,7 +404,11 @@ class Document extends ParentNode {
 				event.defaultPrevented = true;
 			},
 		};
-		for (const listener of this.listeners[type] ?? []) listener(event);
+		const path = [];
+		for (let node = target; node; node = node.parentNode) path.push(node);
+		for (const node of path) {
+			for (const listener of node.listeners[type] ?? []) listener(event);
+		}
 		return event;
 	}
 }
