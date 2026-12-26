@@ -6,12 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+**⚠️ This release is a full rewrite of the server, from JavaScript to Rust.**
+Updating needs no steps, but every part of the server is new code. If your
+install is complicated, for example with single sign-on, a reverse proxy, several
+accounts or scripts that use the API,
+[back it up first](https://voc0der.github.io/reddont/deployment/maintenance/#back-up).
+If something breaks, set the image back to `0.2.5`, which still reads your
+database, and [open an issue](https://github.com/voc0der/reddont/issues).
+
 ### Changed
 
 - The server is now written in Rust instead of JavaScript. Pages, addresses,
-  settings, the API and your database stay the same, so updating needs no
-  steps. The Docker image is about a quarter of its former size, and reddont
-  stops within a second instead of making Docker wait ten
+  settings, the API and your database stay the same. The Docker image is about a
+  quarter of its former size, and reddont stops within a second instead of
+  making Docker wait ten
 - Running reddont without Docker now takes Rust instead of Bun; see
   [local development](https://voc0der.github.io/reddont/development/). It no
   longer reads a `.env` file by itself, as Bun did for it: set variables in the
