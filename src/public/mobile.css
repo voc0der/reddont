@@ -1,7 +1,8 @@
 /*
  * Phone layout: reddit's mobile web, measured from reference screenshots at a
- * 411px viewport. head.pug loads this file only below 768px, and styles.css
- * sits in @layer base, so these unlayered rules win outright.
+ * 411px viewport. The page head (src/views/layout.rs) loads this file only
+ * below 768px, and styles.css sits in @layer base, so these unlayered rules
+ * win outright.
  */
 
 /* ---------- tokens ---------- */
@@ -356,7 +357,7 @@ details[open] > .m-icon-btn {
   border-top: 1px solid var(--r-border-weak);
 }
 
-/* Recent and the filter wait for head.pug's script; the filter hides the
+/* Recent and the filter wait for page.js; the filter hides the
    subscriptions that don't match. */
 .m-drawer-panel [hidden] {
   display: none;
@@ -421,7 +422,7 @@ details[open] > .m-icon-btn {
   color: var(--r-text-weak);
 }
 
-/* A community's initial (subAvatar.pug), in the drawer and on the
+/* A community's initial (initial_avatar in parts.rs), in the drawer and on the
    subscriptions page. In the drawer it takes the feed icons' 20px column. */
 .m-sub-avatar {
   display: grid;

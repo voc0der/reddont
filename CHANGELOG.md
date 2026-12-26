@@ -6,8 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The server is now written in Rust instead of JavaScript. Pages, addresses,
+  settings, the API and your database stay the same, so updating needs no
+  steps. The Docker image is about a quarter of its former size, and reddont
+  stops within a second instead of making Docker wait ten
+- Running reddont without Docker now takes Rust instead of Bun; see
+  [local development](https://voc0der.github.io/reddont/development/). It no
+  longer reads a `.env` file by itself, as Bun did for it: set variables in the
+  environment. Docker Compose still reads yours
+- An error page no longer shows where in the code the error happened
+
 ### Fixed
 
+- **Back to feed** on a post's page only leads to reddont. A link to a post
+  could carry another site's address in `from=`, and the page used it unchecked
+- Registering from an invite link works after a mistake, such as passwords that
+  don't match or a username someone has. The form forgot the invite, so the next
+  try said one was required
+- An invite stays usable when saving the new account fails
 - reddont no longer starts with a `JWT_SECRET_KEY` that is a private key, public
   key or certificate in PEM format. It started, but no one could sign in: such a
   key can't sign a session, or signs one that is then refused. The log now says

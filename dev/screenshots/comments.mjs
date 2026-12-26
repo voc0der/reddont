@@ -13,7 +13,7 @@ const jwt = require('jsonwebtoken');
 const runDir = await mkdtemp(join(tmpdir(), 'reddont-comments-browser-'));
 await writeFile(join(runDir, '.comments-test'), 'Disposable browser data');
 const secret = randomBytes(32).toString('hex');
-const server = spawn('bun', ['run', '--no-env-file', join(root, 'src/test-support/comments-server.cjs')], {
+const server = spawn('bun', ['run', '--no-env-file', join(root, 'tests/test-support/comments-server.cjs')], {
   cwd: root, env: { PATH: process.env.PATH, REDDONT_DATA_DIR: runDir, REDDONT_PORT: '0', HTTP_BINDING: '127.0.0.1', JWT_SECRET_KEY: secret, REDDONT_DISABLE_SSL: 'true', LOG_LEVEL: 'info', RATE_LIMIT: '1000' }, stdio: ['ignore', 'pipe', 'pipe']
 });
 let browser;

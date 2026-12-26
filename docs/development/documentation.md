@@ -16,8 +16,8 @@ python -m pip install -r requirements-docs.txt
 ```
 
 Use Python 3.10 or newer; CI uses Python 3.14. On Windows, activate the
-environment with `.venv-docs\Scripts\activate`. The app itself still runs
-with Bun; Python is only needed to build documentation.
+environment with `.venv-docs\Scripts\activate`. Python is only
+needed to build documentation.
 
 ## Preview and build
 
@@ -49,7 +49,7 @@ bun install --frozen-lockfile
 ./dev/screenshots/gallery.sh
 ```
 
-The harness needs Bun, Node.js 20 or newer, and npm. On its first run it installs the pinned Playwright dependency in `dev/screenshots/` and downloads Chromium. On Linux, install browser system dependencies if needed with `cd dev/screenshots && npx playwright install --with-deps chromium`. Set `CHROMIUM_PATH` to use an existing Chromium executable instead.
+The harness needs Rust, Bun, Node.js 20 or newer, and npm. It builds the app first. On its first run it installs the pinned Playwright dependency in `dev/screenshots/` and downloads Chromium. On Linux, install browser system dependencies if needed with `cd dev/screenshots && npx playwright install --with-deps chromium`. Set `CHROMIUM_PATH` to use an existing Chromium executable instead.
 
 Each run starts the current app on a random loopback port with a temporary SQLite database, fictional accounts, and fixed dates. Upstream responses and browser media requests use checked-in fixtures; unexpected requests fail the capture. No upstream account or existing application database is used. The server and temporary files are cleaned up when the run finishes.
 

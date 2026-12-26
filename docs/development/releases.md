@@ -53,8 +53,9 @@ gh workflow run publish-docker.yml --repo voc0der/reddont --ref main \
 This publishes the selected main revision as both `:0.1.1` and `:latest`.
 It leaves all nightly tags unchanged. The version input controls the container
 tag and OCI version label; the workflow does not bump source versions, create
-a Git tag, or create a GitHub Release. Keep `package.json` and `flake.nix`
-versions in sync when preparing a new application version.
+a Git tag, or create a GitHub Release. When preparing a new application
+version, change it in `Cargo.toml` and run `cargo check`, which updates
+`Cargo.lock`.
 
 Publishing runs from branches other than `main` are skipped. Builds within
 each channel run one at a time. Check the workflow result before announcing

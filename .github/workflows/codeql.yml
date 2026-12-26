@@ -27,6 +27,7 @@ jobs:
       matrix:
         language:
           - javascript-typescript
+          - rust
     steps:
       - name: checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,9 +49,17 @@ jobs:
         with:
           category: /language:${{ matrix.language }}
 
-      # Fails while any CodeQL alert is open on the ref just analyzed (for a pull request,
-      # its merge result). An alert reviewed and dismissed in code scanning, with the reason
-      # in its comment, no longer counts.
+  # Fails while any CodeQL alert is open on the ref just analyzed (for a pull request, its
+  # merge result). An alert reviewed and dismissed in code scanning, with the reason in its
+  # comment, no longer counts. It waits for every language: until a language's new results
+  # are in, its alerts are those of the commit before.
+  alerts:
+    name: open alerts
+    needs: analyze
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: read
+    steps:
       - name: fail on open alerts
         env:
           GH_TOKEN: ${{ github.token }}

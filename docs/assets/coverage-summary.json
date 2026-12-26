@@ -1,68 +1,278 @@
 {
-  "metric": "JavaScript line coverage",
-  "covered": 3508,
-  "total": 3508,
+  "metric": "Line coverage",
+  "covered": 8344,
+  "total": 8344,
   "percent": 100,
-  "bunVersion": "1.5.0",
+  "rust": {
+    "covered": 7930,
+    "total": 7930
+  },
+  "browser": {
+    "covered": 414,
+    "total": 414
+  },
   "tests": {
-    "passed": 620,
+    "passed": 718,
     "skipped": 0,
     "failed": 0
   },
-  "processes": 45,
-  "sourceSha256": "acb410362e7e651a488048a2be6ee3fc6e6acfd017d78f03ba3948f101156f1c",
+  "sourceSha256": "c8bd43b59b8beb43e140949d7ec47900a0c2e6d4fcca392b30db2a386625a99d",
   "files": {
-    "src/apiAuth.js": {
-      "covered": 118,
-      "total": 118
+    "src/api_auth.rs": {
+      "covered": 67,
+      "total": 67
     },
-    "src/auth.js": {
-      "covered": 151,
-      "total": 151
+    "src/app.rs": {
+      "covered": 68,
+      "total": 68
     },
-    "src/cookieNames.js": {
-      "covered": 3,
-      "total": 3
+    "src/auth.rs": {
+      "covered": 147,
+      "total": 147
     },
-    "src/db.js": {
+    "src/cookies.rs": {
+      "covered": 45,
+      "total": 45
+    },
+    "src/crypto.rs": {
+      "covered": 55,
+      "total": 55
+    },
+    "src/db.rs": {
+      "covered": 356,
+      "total": 356
+    },
+    "src/env.rs": {
+      "covered": 24,
+      "total": 24
+    },
+    "src/geddit.rs": {
+      "covered": 559,
+      "total": 559
+    },
+    "src/ip.rs": {
+      "covered": 32,
+      "total": 32
+    },
+    "src/js.rs": {
+      "covered": 179,
+      "total": 179
+    },
+    "src/jwt_key.rs": {
+      "covered": 33,
+      "total": 33
+    },
+    "src/limits.rs": {
+      "covered": 82,
+      "total": 82
+    },
+    "src/logger.rs": {
+      "covered": 43,
+      "total": 43
+    },
+    "src/main.rs": {
+      "covered": 33,
+      "total": 33
+    },
+    "src/media_proxy.rs": {
+      "covered": 271,
+      "total": 271
+    },
+    "src/oidc.rs": {
+      "covered": 491,
+      "total": 491
+    },
+    "src/params.rs": {
+      "covered": 30,
+      "total": 30
+    },
+    "src/passwords.rs": {
+      "covered": 23,
+      "total": 23
+    },
+    "src/proxy_trust.rs": {
+      "covered": 62,
+      "total": 62
+    },
+    "src/reddit_account.rs": {
+      "covered": 31,
+      "total": 31
+    },
+    "src/reddit_auth.rs": {
+      "covered": 297,
+      "total": 297
+    },
+    "src/reddit_cleanup.rs": {
+      "covered": 225,
+      "total": 225
+    },
+    "src/reddit_oauth.rs": {
+      "covered": 79,
+      "total": 79
+    },
+    "src/routes/accounts.rs": {
+      "covered": 199,
+      "total": 199
+    },
+    "src/routes/api.rs": {
+      "covered": 320,
+      "total": 320
+    },
+    "src/routes/feeds.rs": {
+      "covered": 127,
+      "total": 127
+    },
+    "src/routes/listings.rs": {
+      "covered": 141,
+      "total": 141
+    },
+    "src/routes/mod.rs": {
+      "covered": 92,
+      "total": 92
+    },
+    "src/routes/oidc.rs": {
+      "covered": 85,
+      "total": 85
+    },
+    "src/routes/reddit.rs": {
+      "covered": 251,
+      "total": 251
+    },
+    "src/routes/search.rs": {
       "covered": 65,
       "total": 65
     },
-    "src/geddit.js": {
-      "covered": 354,
-      "total": 354
+    "src/routes/sign_in.rs": {
+      "covered": 122,
+      "total": 122
     },
-    "src/index.js": {
-      "covered": 170,
-      "total": 170
+    "src/routes/threads.rs": {
+      "covered": 77,
+      "total": 77
     },
-    "src/invite.js": {
-      "covered": 18,
-      "total": 18
+    "src/upstream.rs": {
+      "covered": 161,
+      "total": 161
     },
-    "src/jwtKey.js": {
-      "covered": 16,
-      "total": 16
+    "src/utils/assets.rs": {
+      "covered": 26,
+      "total": 26
     },
-    "src/logger.js": {
-      "covered": 28,
-      "total": 28
+    "src/utils/mod.rs": {
+      "covered": 29,
+      "total": 29
     },
-    "src/loginLimits.js": {
-      "covered": 38,
-      "total": 38
+    "src/utils/page_messages.rs": {
+      "covered": 10,
+      "total": 10
     },
-    "src/mediaProxy.js": {
-      "covered": 171,
-      "total": 171
+    "src/utils/reddit_comments.rs": {
+      "covered": 67,
+      "total": 67
     },
-    "src/oidc.js": {
-      "covered": 238,
-      "total": 238
+    "src/utils/reddit_feed.rs": {
+      "covered": 253,
+      "total": 253
     },
-    "src/proxyTrust.js": {
-      "covered": 7,
-      "total": 7
+    "src/utils/reddit_html.rs": {
+      "covered": 29,
+      "total": 29
+    },
+    "src/utils/reddit_links.rs": {
+      "covered": 40,
+      "total": 40
+    },
+    "src/utils/reddit_listing.rs": {
+      "covered": 118,
+      "total": 118
+    },
+    "src/utils/reddit_page.rs": {
+      "covered": 44,
+      "total": 44
+    },
+    "src/utils/reddit_search.rs": {
+      "covered": 65,
+      "total": 65
+    },
+    "src/utils/safe_redirect.rs": {
+      "covered": 27,
+      "total": 27
+    },
+    "src/views/accounts.rs": {
+      "covered": 56,
+      "total": 56
+    },
+    "src/views/comment.rs": {
+      "covered": 187,
+      "total": 187
+    },
+    "src/views/dashboard.rs": {
+      "covered": 105,
+      "total": 105
+    },
+    "src/views/feed.rs": {
+      "covered": 268,
+      "total": 268
+    },
+    "src/views/format.rs": {
+      "covered": 103,
+      "total": 103
+    },
+    "src/views/layout.rs": {
+      "covered": 119,
+      "total": 119
+    },
+    "src/views/media.rs": {
+      "covered": 218,
+      "total": 218
+    },
+    "src/views/mod.rs": {
+      "covered": 30,
+      "total": 30
+    },
+    "src/views/parts.rs": {
+      "covered": 213,
+      "total": 213
+    },
+    "src/views/post.rs": {
+      "covered": 200,
+      "total": 200
+    },
+    "src/views/search.rs": {
+      "covered": 66,
+      "total": 66
+    },
+    "src/views/thread.rs": {
+      "covered": 175,
+      "total": 175
+    },
+    "src/views/writing.rs": {
+      "covered": 57,
+      "total": 57
+    },
+    "src/web/files.rs": {
+      "covered": 112,
+      "total": 112
+    },
+    "src/web/pipeline.rs": {
+      "covered": 144,
+      "total": 144
+    },
+    "src/web/reply.rs": {
+      "covered": 77,
+      "total": 77
+    },
+    "src/web/request.rs": {
+      "covered": 96,
+      "total": 96
+    },
+    "src/web/resources.rs": {
+      "covered": 65,
+      "total": 65
+    },
+    "src/web/server.rs": {
+      "covered": 59,
+      "total": 59
     },
     "src/public/comments.js": {
       "covered": 45,
@@ -83,78 +293,6 @@
     "src/public/votes.js": {
       "covered": 50,
       "total": 50
-    },
-    "src/redditAccount.js": {
-      "covered": 22,
-      "total": 22
-    },
-    "src/redditAuth.js": {
-      "covered": 199,
-      "total": 199
-    },
-    "src/redditCleanup.js": {
-      "covered": 106,
-      "total": 106
-    },
-    "src/redditOAuth.js": {
-      "covered": 44,
-      "total": 44
-    },
-    "src/routes/api.js": {
-      "covered": 160,
-      "total": 160
-    },
-    "src/routes/index.js": {
-      "covered": 694,
-      "total": 694
-    },
-    "src/routes/redditWrites.js": {
-      "covered": 126,
-      "total": 126
-    },
-    "src/utils/assets.js": {
-      "covered": 22,
-      "total": 22
-    },
-    "src/utils/pageMessages.js": {
-      "covered": 7,
-      "total": 7
-    },
-    "src/utils/redditComments.js": {
-      "covered": 38,
-      "total": 38
-    },
-    "src/utils/redditFeed.js": {
-      "covered": 121,
-      "total": 121
-    },
-    "src/utils/redditHtml.js": {
-      "covered": 8,
-      "total": 8
-    },
-    "src/utils/redditLinks.js": {
-      "covered": 23,
-      "total": 23
-    },
-    "src/utils/redditListing.js": {
-      "covered": 63,
-      "total": 63
-    },
-    "src/utils/redditPage.js": {
-      "covered": 24,
-      "total": 24
-    },
-    "src/utils/redditSearch.js": {
-      "covered": 34,
-      "total": 34
-    },
-    "src/utils/safeRedirect.js": {
-      "covered": 16,
-      "total": 16
-    },
-    "src/utils/templates.js": {
-      "covered": 10,
-      "total": 10
     }
   }
 }

@@ -1,0 +1,18 @@
+[package]
+name = "reddont-test-bridge"
+version = "0.0.0"
+edition = "2024"
+description = "Calls reddont's functions from the JavaScript test suite"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+reddont = { path = "../..", features = ["test-hooks"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["net", "rt-multi-thread"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }

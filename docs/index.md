@@ -59,7 +59,7 @@ Your subscriptions and preferences belong to your reddont account.
 
     ---
 
-    Run the Bun app locally or contribute to these documentation pages.
+    Run the app locally or contribute to these documentation pages.
 
     [Development](development/index.md) · [Documentation](development/documentation.md)
 

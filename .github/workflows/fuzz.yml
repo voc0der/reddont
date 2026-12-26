@@ -8,7 +8,7 @@ name: Fuzz
 on:
   pull_request:
     branches: [main]
-    paths: ['src/**/*.js', 'src/**/*.cjs', 'package.json', 'bun.lock', 'dev/fuzz/**', '.github/workflows/fuzz.yml']
+    paths: ['src/**/*.rs', 'tests/**', 'Cargo.toml', 'Cargo.lock', 'package.json', 'bun.lock', 'dev/fuzz/**', '.github/workflows/fuzz.yml']
   schedule:
     - cron: '41 4 * * 1,3,5'
   workflow_dispatch:
@@ -44,6 +44,10 @@ jobs:
             echo "main has no commits since the previous run."
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Update Rust
+        if: steps.changed.outputs.run != 'false'
+        run: rustup update stable --no-self-update
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: steps.changed.outputs.run != 'false'

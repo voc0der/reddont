@@ -8,9 +8,9 @@ workflow that runs on pull requests to the `workflow_run` list in
 
 | Workflow | Finds | Runs on |
 | --- | --- | --- |
-| codeql | JavaScript data-flow problems | Pull requests, pushes to `main`, weekly |
-| Semgrep Security Analysis | Insecure patterns in the code, templates and Dockerfile | Pull requests, pushes to `main`, weekly |
-| Dependency Audit | Known vulnerabilities in Bun packages; on a pull request, only in packages it adds or changes | Pull requests, pushes to `main`, three times a week |
+| codeql | Data-flow problems in the Rust and JavaScript | Pull requests, pushes to `main`, weekly |
+| Semgrep Security Analysis | Insecure patterns in the code and Dockerfile | Pull requests, pushes to `main`, weekly |
+| Dependency Audit | Known vulnerabilities in crates and Bun packages; on a pull request, only in ones it adds or changes | Pull requests, pushes to `main`, three times a week |
 | Gitleaks | Credentials in committed changes: a pull request's or a push's own commits, or the whole history | Pull requests, pushes to `main`, weekly |
 | zizmor | Workflow problems such as injection, broad permissions, persisted credentials and unpinned actions | Pull requests and pushes that change `.github/`, weekly |
 | Fuzz | Inputs that break a security property of the code that handles requests, Reddit's responses and pasted credentials | Pull requests that change code; three times a week after `main` changes |
@@ -22,26 +22,23 @@ pushed. Scheduled runs catch advisories published since the code last changed.
 
 ## CodeQL
 
-CodeQL uploads its results to code scanning, and the job then fails while any
-CodeQL alert is open on the ref it analyzed (for a pull request, its merge
-result). Fix a finding; for a reviewed false positive, dismiss the alert in
-code scanning with the reason in its comment, which closes it everywhere.
+CodeQL uploads its results for each language to code scanning. Once all are in,
+the **open alerts** job fails while any CodeQL alert is open on the ref they
+analyzed (for a pull request, its merge result). Fix a finding; for a reviewed
+false positive, dismiss the alert in code scanning with the reason in its
+comment, which closes it everywhere.
 
 ## Semgrep
 
 Semgrep runs the registry's recommended rules (`--config=auto`). Silence a
 reviewed false positive with a `nosemgrep: <rule id>` comment on the line above
-it, with the reason (`//- nosemgrep: ...` in Pug). The Pug href rule is
-excluded in the workflow: it flags every `href` that isn't a quoted literal,
-including site paths built in template literals, and the links that carry a URL
-from Reddit's data go through `safeExternalUrl`, which keeps only http and https.
-Test files are skipped in `.semgrepignore`, as Semgrep's own defaults skip test
-directories. Locally:
+it, with the reason. Semgrep's own defaults skip `tests/` and `src/vendor/`.
+Links that carry a URL from Reddit's data go through `safe_external_url`, which
+keeps only http and https; no rule checks that. Locally:
 
 ```sh
 image="$(sed -n 's/^ *image: //p' .github/workflows/semgrep.yml)"
-docker run --rm -v "$PWD:/src" -w /src "$image" semgrep scan --config=auto --error \
-  --exclude-rule javascript.express.security.audit.xss.pug.var-in-href.var-in-href
+docker run --rm -v "$PWD:/src" -w /src "$image" semgrep scan --config=auto --error
 ```
 
 A local scan also reads files git doesn't track. Keep credentials out of the
@@ -53,12 +50,14 @@ On a pull request, GitHub's dependency review compares the pull request's
 dependencies with its base branch and fails on a high or critical advisory
 against any package version the pull request brings in. An advisory against a
 package `main` already has is not the pull request's doing, so it fails the
-runs on `main` instead: on every push and three times a week, `bun audit` fails
-on high or critical advisories for any package in `bun.lock`, development
-packages included, since they run during builds and tests. Update the
-dependency; Renovate opens security updates without the usual three-day wait.
+runs on `main` instead: on every push and three times a week, `cargo audit`
+fails on an advisory for any crate in `Cargo.lock`, and `bun audit` on a high or
+critical one for any package in `bun.lock`, which only the tests use. Update the
+dependency; Renovate opens security updates without the usual three-day wait. A
+reviewed exception for a crate goes in `.cargo/audit.toml`, with the reason.
 
 ```sh
+cargo audit                     # cargo install --locked cargo-audit
 bun audit --audit-level=high
 ```
 
@@ -115,10 +114,12 @@ grype docker:reddont:local --fail-on high --only-fixed
 ```
 
 Without `--pull`, an outdated cached base image can report vulnerabilities that
-CI's build doesn't have. The image installs only runtime packages (no
-development or peer dependencies), takes Debian's security updates when it is
-built, and drops privileges with util-linux's `setpriv`, so no Go binary ships
-in it.
+CI's build doesn't have. The image holds Debian's packages, reddont's program and
+the files it serves, and no compiler. It takes Debian's security updates when it
+is built, and drops privileges with util-linux's `setpriv`, so no Go binary ships
+in it. The program is built with
+[cargo-auditable](https://github.com/rust-secure-code/cargo-auditable), which
+lists its crates in it, so that Grype checks those too.
 
 ## ZAP
 
@@ -141,7 +142,7 @@ bash dev/zap/scan.sh <image>          # scans an image you already have
 
 ## Fuzz tests
 
-The `src/fuzz/*.test.js` files hold [fast-check](https://fast-check.dev)
+The `tests/fuzz/*.test.js` files hold [fast-check](https://fast-check.dev)
 properties: each asserts a security property over inputs it generates. They run
 with the regular tests on a fixed set of inputs, so a pull request never fails
 on an input an earlier run happened not to draw, and under `dev/fuzz/run.sh` for
@@ -161,11 +162,11 @@ run gives each 2 minutes, on days after `main` has changed. A failure prints the
 smallest input fast-check could shrink it to, with the `FUZZ_SEED` and
 `FUZZ_PATH` that replay it, and CI keeps the report as the run's
 `fuzz-failures` artifact. Add the input to the property's examples with the fix:
-from then on it runs with the regular tests. A new file in `src/fuzz/` needs no
+from then on it runs with the regular tests. A new file in `tests/fuzz/` needs no
 registration.
 
 ```sh
 bun run fuzz                          # each property for 10s
 FUZZTIME=2m bun run fuzz              # as long as the scheduled run
-FUZZ_SEED=<seed> FUZZ_PATH=<path> bun test src/fuzz/redirects.test.js
+FUZZ_SEED=<seed> FUZZ_PATH=<path> bun test tests/fuzz/redirects.test.js
 ```

@@ -86,4 +86,4 @@ thumbnail quality. Continue with [browsing](../usage/browsing.md) and
 - [Single sign-on](../administration/sso.md): OIDC or remote header authentication.
 - [API and feeds](../reference/api.md): personal keys and feed readers.
 - [Backups and updates](../deployment/maintenance.md): preserve accounts and subscriptions.
-- [Local development](../development/index.md): run directly with Bun.
+- [Local development](../development/index.md): run it without Docker.
