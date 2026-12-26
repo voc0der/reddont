@@ -16,7 +16,7 @@
     "skipped": 0,
     "failed": 0
   },
-  "sourceSha256": "c8bd43b59b8beb43e140949d7ec47900a0c2e6d4fcca392b30db2a386625a99d",
+  "sourceSha256": "726c562ab7d132b2c11ca6a6db2be2e8a4055b0306f2b32e0192383126e127a1",
   "files": {
     "src/api_auth.rs": {
       "covered": 67,
