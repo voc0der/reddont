@@ -28,6 +28,10 @@ jobs:
         language:
           - javascript-typescript
           - rust
+    env:
+      # Scan a pull request in full. By default it only gets the alerts on lines it
+      # changes, so the others would first fail the check on main.
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"
     steps:
       - name: checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

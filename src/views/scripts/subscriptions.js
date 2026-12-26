@@ -148,15 +148,19 @@ function renderBulkTags() {
   const container = document.getElementById('bulk-tags-container');
   if (!container) return;
 
-  container.innerHTML = '';
+  container.replaceChildren();
 
   if (bulkTags.size === 0) return;
 
   bulkTags.forEach(tag => {
     const tagEl = document.createElement('span');
     tagEl.className = 'bulk-tag';
-    tagEl.innerHTML = `r/${tag} <button onclick="removeTag('${tag}')">×</button>`;
-    container.appendChild(tagEl);
+    // A pasted name can hold markup, so it only ever becomes text.
+    const removeBtn = document.createElement('button');
+    removeBtn.textContent = '×';
+    removeBtn.addEventListener('click', () => removeTag(tag));
+    tagEl.append(`r/${tag} `, removeBtn);
+    container.append(tagEl);
   });
 }
 
@@ -169,7 +173,7 @@ function clearBulkAdd() {
   document.getElementById('bulk-input').value = '';
   bulkTags.clear();
   renderBulkTags();
-  document.getElementById('bulk-feedback').innerHTML = '';
+  document.getElementById('bulk-feedback').textContent = '';
 }
 
 async function processBulkAdd() {
@@ -228,7 +232,7 @@ async function processBulkAdd() {
 
 function showBulkFeedback(message, type) {
   const feedback = document.getElementById('bulk-feedback');
-  feedback.innerHTML = message;
+  feedback.textContent = message;
   feedback.className = type === 'error' ? 'bulk-feedback-error' : 'bulk-feedback-success';
 }
 

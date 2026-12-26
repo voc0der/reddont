@@ -246,9 +246,10 @@ describe("feed paging", () => {
 	test("keep request values out of the infinite scroll script", () => {
 		const hostile = "hot';alert(1)//";
 		const html = renderFeed({ sort: hostile, view: "compact" }, `/r/test?sort=${hostile}`);
-		const scripts = html.match(/<script>[\s\S]*?<\/script>/g).join("\n");
+		const scripts = html.split("<script>").slice(1).map((rest) => rest.split("</script>")[0]);
 
-		expect(scripts).not.toContain("alert(1)");
+		expect(scripts).not.toBeEmpty();
+		expect(scripts.join("\n")).not.toContain("alert(1)");
 		expect(html).toContain('data-sort="hot\';alert(1)//"');
 	});
 });

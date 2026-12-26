@@ -24,7 +24,8 @@ pushed. Scheduled runs catch advisories published since the code last changed.
 
 CodeQL uploads its results for each language to code scanning. Once all are in,
 the **open alerts** job fails while any CodeQL alert is open on the ref they
-analyzed (for a pull request, its merge result). Fix a finding; for a reviewed
+analyzed (for a pull request, its merge result). A pull request is scanned in
+full, not only on the lines it changes. Fix a finding; for a reviewed
 false positive, dismiss the alert in code scanning with the reason in its
 comment, which closes it everywhere.
 
