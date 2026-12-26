@@ -22,10 +22,11 @@ pushed. Scheduled runs catch advisories published since the code last changed.
 
 ## CodeQL
 
-CodeQL uploads its results to code scanning, and the job then fails while any
-CodeQL alert is open on the ref it analyzed (for a pull request, its merge
-result). Fix a finding; for a reviewed false positive, dismiss the alert in
-code scanning with the reason in its comment, which closes it everywhere.
+CodeQL uploads its results for each language to code scanning. Once all are in,
+the **open alerts** job fails while any CodeQL alert is open on the ref they
+analyzed (for a pull request, its merge result). Fix a finding; for a reviewed
+false positive, dismiss the alert in code scanning with the reason in its
+comment, which closes it everywhere.
 
 ## Semgrep
 
