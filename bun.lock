@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "reddont",
+      "name": "reddont-tests",
       "devDependencies": {
         "@types/bun": "latest",
         "dashjs": "^5.2.0",
