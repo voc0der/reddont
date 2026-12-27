@@ -3,6 +3,7 @@
 !Cargo.toml
 !Cargo.lock
 !LICENSE
+!NOTICE
 !entrypoint.sh
 !src
 !tests/bridge/Cargo.toml
