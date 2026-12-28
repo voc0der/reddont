@@ -10,7 +10,7 @@ workflow that runs on pull requests to the `workflow_run` list in
 | --- | --- | --- |
 | codeql | Data-flow problems in the Rust and JavaScript | Pull requests, pushes to `main`, weekly |
 | Semgrep Security Analysis | Insecure patterns in the code and Dockerfile | Pull requests, pushes to `main`, weekly |
-| Dependency Audit | Known vulnerabilities in crates and Bun packages; on a pull request, only in ones it adds or changes | Pull requests, pushes to `main`, three times a week |
+| Dependency Audit | Known vulnerabilities in crates; on a pull request, only in ones it adds or changes | Pull requests, pushes to `main`, three times a week |
 | Gitleaks | Credentials in committed changes: a pull request's or a push's own commits, or the whole history | Pull requests, pushes to `main`, weekly |
 | zizmor | Workflow problems such as injection, broad permissions, persisted credentials and unpinned actions | Pull requests and pushes that change `.github/`, weekly |
 | Fuzz | Inputs that break a security property of the code that handles requests, Reddit's responses and pasted credentials | Pull requests that change code; three times a week after `main` changes |
@@ -52,14 +52,12 @@ dependencies with its base branch and fails on a high or critical advisory
 against any package version the pull request brings in. An advisory against a
 package `main` already has is not the pull request's doing, so it fails the
 runs on `main` instead: on every push and three times a week, `cargo audit`
-fails on an advisory for any crate in `Cargo.lock`, and `bun audit` on a high or
-critical one for any package in `bun.lock`, which only the tests use. Update the
-dependency; Renovate opens security updates without the usual three-day wait. A
-reviewed exception for a crate goes in `.cargo/audit.toml`, with the reason.
+fails on an advisory for any crate in `Cargo.lock`. Update the dependency;
+Renovate opens security updates without the usual three-day wait. A reviewed
+exception goes in `.cargo/audit.toml`, with the reason.
 
 ```sh
 cargo audit                     # cargo install --locked cargo-audit
-bun audit --audit-level=high
 ```
 
 ## Gitleaks
@@ -137,13 +135,13 @@ shows media from Reddit's and other hosts, so a policy needs testing page by
 page. The scan needs Docker and pulls the ZAP image, several GB unpacked:
 
 ```sh
-bun run scan:zap                      # builds reddont:local, then scans it
-bash dev/zap/scan.sh <image>          # scans an image you already have
+docker build -t reddont:local .
+bash dev/zap/scan.sh reddont:local
 ```
 
 ## Fuzz tests
 
-The `tests/fuzz/*.test.js` files hold [fast-check](https://fast-check.dev)
+The files in `tests/suite/fuzz/` hold [proptest](https://docs.rs/proptest)
 properties: each asserts a security property over inputs it generates. They run
 with the regular tests on a fixed set of inputs, so a pull request never fails
 on an input an earlier run happened not to draw, and under `dev/fuzz/run.sh` for
@@ -160,14 +158,14 @@ a set time each, from a fresh seed.
 
 Pull requests that change code run each property for 10 seconds; the scheduled
 run gives each 2 minutes, on days after `main` has changed. A failure prints the
-smallest input fast-check could shrink it to, with the `FUZZ_SEED` and
-`FUZZ_PATH` that replay it, and CI keeps the report as the run's
+smallest input proptest could shrink it to, with the `FUZZ_SEED` that finds it
+again, and CI keeps the report as the run's
 `fuzz-failures` artifact. Add the input to the property's examples with the fix:
-from then on it runs with the regular tests. A new file in `tests/fuzz/` needs no
-registration.
+from then on it runs with the regular tests. Name a new file in
+`tests/suite/fuzz.rs`.
 
 ```sh
-bun run fuzz                          # each property for 10s
-FUZZTIME=2m bun run fuzz              # as long as the scheduled run
-FUZZ_SEED=<seed> FUZZ_PATH=<path> bun test tests/fuzz/redirects.test.js
+bash dev/fuzz/run.sh                  # each property for 10s
+FUZZTIME=2m bash dev/fuzz/run.sh      # as long as the scheduled run
+FUZZ_SEED=<seed> cargo test --test suite fuzz::redirects
 ```

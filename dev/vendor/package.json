@@ -1,0 +1,7 @@
+{
+	"name": "reddont-vendor",
+	"private": true,
+	"dependencies": {
+		"dashjs": "5.3.0"
+	}
+}

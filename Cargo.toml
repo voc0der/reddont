@@ -8,7 +8,7 @@ license-file = "LICENSE"
 publish = false
 
 [workspace]
-members = ["tests/bridge"]
+members = ["dev/test-coverage"]
 default-members = ["."]
 
 [lib]
@@ -53,6 +53,12 @@ url = "2"
 webpki-roots = "1"
 
 [dev-dependencies]
+# Turns on the hooks whenever Cargo builds the tests.
+reddont = { path = ".", features = ["test-hooks"] }
+proptest = { version = "1", default-features = false, features = ["std"] }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+# Runs the browser's scripts.
+rquickjs = "0.15"
 tokio = { version = "1", features = ["test-util"] }
 
 [profile.release]

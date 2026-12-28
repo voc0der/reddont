@@ -1,37 +1,17 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const require = createRequire(join(root, 'package.json'));
-const jwt = require('jsonwebtoken');
-const runDir = await mkdtemp(join(tmpdir(), 'reddont-comments-browser-'));
-await writeFile(join(runDir, '.comments-test'), 'Disposable browser data');
-const secret = randomBytes(32).toString('hex');
-const server = spawn('bun', ['run', '--no-env-file', join(root, 'tests/test-support/comments-server.cjs')], {
-  cwd: root, env: { PATH: process.env.PATH, REDDONT_DATA_DIR: runDir, REDDONT_PORT: '0', HTTP_BINDING: '127.0.0.1', JWT_SECRET_KEY: secret, REDDONT_DISABLE_SSL: 'true', LOG_LEVEL: 'info', RATE_LIMIT: '1000' }, stdio: ['ignore', 'pipe', 'pipe']
-});
+import { startApp } from './app.mjs';
+import { respond, users } from './fixtures/comments.mjs';
+
+const app = await startApp({ users, respond });
+const { base } = app;
 let browser;
 try {
-  const base = await new Promise((resolve, reject) => {
-    let log = '';
-    const timer = setTimeout(() => reject(new Error(log)), 15000);
-    const read = (chunk) => { log += chunk; const match = log.match(/HTTP server started on port (\d+)/); if (match) { clearTimeout(timer); resolve(`http://127.0.0.1:${match[1]}`); } };
-    server.stdout.on('data', read); server.stderr.on('data', read);
-    server.once('error', (error) => { clearTimeout(timer); reject(error); });
-    server.once('exit', (code) => { clearTimeout(timer); reject(new Error(`Exit ${code}: ${log}`)); });
-  });
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   for (const phone of [false, true]) {
-    for (const [index, theme] of ['res', 'light', 'dark'].entries()) {
+    for (const theme of ['res', 'light', 'dark']) {
       const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: phone, hasTouch: phone, colorScheme: theme === 'light' ? 'light' : 'dark', serviceWorkers: 'block' });
-      const token = jwt.sign({ id: index + 1, username: `reader_${theme}` }, secret, { expiresIn: '1h' });
-      await context.addCookies([{ name: 'auth_token', value: token, url: base }]);
+      await context.addCookies([app.session(`reader_${theme}`)]);
       await context.route('**/*', (route) => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
       const page = await context.newPage();
       const errors = [];
@@ -67,9 +47,6 @@ try {
       assert.equal(await page.locator('#reply1').evaluate((e) => e.closest('.comment').classList.contains('alt')), true);
       assert.equal(await page.locator('.comments-container > form.more button').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      if (theme === 'res') {
-        await page.screenshot({ path: join(runDir, `comments-${phone ? 'phone' : 'desktop'}.png`) });
-      }
       // A transient failure must leave the group intact and enabled for retry.
       await page.unroute('**/comments/post1/more');
       await page.route('**/comments/post1/more', (route) => route.fulfill({ status: 502, body: 'Temporary failure' }), { times: 1 });
@@ -90,7 +67,7 @@ try {
       await context.close();
 
       const autoContext = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: phone, hasTouch: phone, colorScheme: theme === 'light' ? 'light' : 'dark', serviceWorkers: 'block' });
-      await autoContext.addCookies([{ name: 'auth_token', value: jwt.sign({ id: index + 4, username: `reader_auto_${theme}` }, secret), url: base }]);
+      await autoContext.addCookies([app.session(`reader_auto_${theme}`)]);
       await autoContext.route('**/*', (route) => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
       const autoPage = await autoContext.newPage();
       const autoErrors = [];
@@ -121,7 +98,7 @@ try {
     }
   }
   const context = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block' });
-  await context.addCookies([{ name: 'auth_token', value: jwt.sign({ id: 1, username: 'reader_res' }, secret), url: base }]);
+  await context.addCookies([app.session('reader_res')]);
   await context.route('**/*', (route) => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
   const page = await context.newPage();
   await page.goto(`${base}/comments/post1`);
@@ -134,7 +111,7 @@ try {
   await context.close();
 
   const retryContext = await browser.newContext({ serviceWorkers: 'block' });
-  await retryContext.addCookies([{ name: 'auth_token', value: jwt.sign({ id: 4, username: 'reader_auto_res' }, secret), url: base }]);
+  await retryContext.addCookies([app.session('reader_auto_res')]);
   await retryContext.route('**/*', (route) => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
   const retryPage = await retryContext.newPage();
   let attempts = 0;
@@ -154,8 +131,8 @@ try {
   assert.equal(attempts, 3, 'Manual retry must restore automatic loading for subsequent batches');
   console.log('PASS automatic error: no retry loop, manual recovery resumes infinite scrolling');
   await retryContext.close();
+  assert.deepEqual(app.unexpected, [], 'Requests without a fixture');
 } finally {
   await browser?.close();
-  if (server.exitCode === null) { const exited = new Promise((resolve) => server.once('exit', resolve)); server.kill(); await exited; }
-  await rm(runDir, { recursive: true, force: true });
+  await app.stop();
 }

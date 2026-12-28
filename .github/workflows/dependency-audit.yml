@@ -1,10 +1,10 @@
 name: Dependency Audit
 
-# Known vulnerabilities in the crates Cargo.lock names, which reddont is built from, and
-# in the packages bun.lock installs for the tests. A pull request fails only for a
-# vulnerable package it adds or changes: an advisory published against a package main
-# already has is not the pull request's doing, and fails main's run instead. New
-# advisories appear without any change here, so main is also audited three times a week.
+# Known vulnerabilities in the crates Cargo.lock names, which reddont is built from and
+# tested with. A pull request fails only for a vulnerable package it adds or changes: an
+# advisory published against a package main already has is not the pull request's doing,
+# and fails main's run instead. New advisories appear without any change here, so main is
+# also audited three times a week.
 on:
   pull_request:
     branches: [main]
@@ -48,21 +48,3 @@ jobs:
       # Record a reviewed exception in .cargo/audit.toml.
       - name: cargo audit
         run: cargo audit
-
-  audit:
-    name: Bun packages
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: latest
-          no-cache: true
-
-      # The audit reads bun.lock, so nothing is installed.
-      - name: bun audit
-        run: bun audit --audit-level=high

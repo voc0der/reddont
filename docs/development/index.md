@@ -2,8 +2,7 @@
 
 The server is written in Rust, with axum, SQLite, and pages written in Rust
 with maud. What runs in the browser, in `src/public/` and `src/views/scripts/`,
-is plain JavaScript and CSS, with no bundle step. The tests are in JavaScript
-and run on Bun.
+is plain JavaScript and CSS, with no bundle step. The tests are in Rust too.
 
 ## Run with Cargo
 
@@ -37,31 +36,27 @@ environment configuration, and keep them out of source control.
 
 ## Tests
 
-Install [Bun](https://bun.sh/), then:
-
 ```sh
-bun install --frozen-lockfile
-bun run test          # builds reddont, then runs the suite
-cargo test --lib      # the unit tests beside the code
-cargo clippy --workspace --all-targets --features test-hooks
+cargo test                              # everything
+cargo test --test suite saved::         # one file of the suite, tests/suite/saved.rs
+cargo clippy --workspace --all-targets
 cargo fmt --all
 ```
 
-The suite covers Reddit credential parsing, API access controls and routes,
-Atom feeds, self-text decoding, post rendering, and the app icons. It starts
-real servers on temporary localhost ports with temporary SQLite databases, and
-calls single functions through a small library, `tests/bridge/`. The files in
-`tests/` that aren't tests, such as `tests/geddit.js`, wrap those calls. Run in
-an environment that permits binding a local port.
+The suite in `tests/suite/` covers Reddit credential parsing, API access
+controls and routes, Atom feeds, self-text decoding, post rendering, the app
+icons, and the browser's scripts. It starts real servers on temporary localhost
+ports with temporary SQLite databases, so run it in an environment that permits
+binding a local port. The scripts in `src/public/` run in
+[QuickJS](https://bellard.org/quickjs/), built into the suite, on the small
+stand-ins for a page and a service worker in `tests/suite/tab/`.
 
-`bun run test` builds with the `test-hooks` feature, which lets the suite stand
+Cargo builds the tests with the `test-hooks` feature, which lets the suite stand
 in for Reddit, the sender's address and the clock. Such a build sends every
 outside request to the suite, or fails it; a release has none of this code.
-After changing Rust code, run `bun run build` before `bun test` on a single
-file.
 
 With the [screenshot harness dependencies](documentation.md#regenerating-screenshots)
-installed and reddont built with `bun run build`, run
+installed, run
 `npm --prefix dev/screenshots run test:comments` to check comment loading in
 Chromium. This covers manual and automatic loading at desktop and
 phone widths across all themes, retries, and navigation without JavaScript. It
@@ -90,7 +85,8 @@ and the commands to reproduce and refresh it.
 | `src/vendor/` | The copy of [dash.js](https://github.com/Dash-Industry-Forum/dash.js) that plays videos. |
 | `src/utils/` | Feed serialization, HTML decoding, and versioned asset addresses. |
 | `src/js.rs` | Reading Reddit's loosely typed JSON. |
-| `tests/` | The test suite, its helpers, and `tests/fuzz/`. |
+| `tests/suite/` | The test suite, its helpers, and in `fuzz/` the fuzz tests. |
+| `dev/` | The coverage, fuzz and screenshot tools, and the dash.js updater. |
 | `branding/` | The logo's vector sources, wordmarks, and PNG sizes. |
 
 ## Nix
@@ -112,15 +108,14 @@ does not verify Nix packaging: run `nix build`.
 configured in
 [`.github/renovate.json5`](https://github.com/voc0der/reddont/blob/main/.github/renovate.json5).
 It runs hourly, after every push to `main`, and when a pull request check
-finishes on a `renovate/*` branch. It keeps crates, Bun packages, GitHub Actions,
+finishes on a `renovate/*` branch. It keeps crates, npm packages, GitHub Actions,
 and the documentation dependency up to date.
 
 - Minor and patch updates share one pull request, which merges on its own
   once its checks pass and the release is 3 days old.
 - Majors wait for approval on the Dependency Dashboard issue.
-- `dashjs` gets its own pull request, whose tests fail until the copies in
-  `src/vendor/` are replaced with the package's files. `tests/vendor.test.js`
-  lists them.
+- `dashjs` gets its own pull request, whose tests fail until
+  `bash dev/vendor/dash.sh` has put that release's files in `src/vendor/`.
 - A daily lockfile refresh updates indirect dependencies and also merges on
   its own.
 - Security fixes skip the wait. Renovate opens them from the repository's

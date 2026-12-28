@@ -9,34 +9,31 @@ The [published summary](../assets/coverage-summary.json) records the covered and
 eligible line counts for every source file, test results, and a hash of the
 measured source files.
 
-**100% is required.** `bun run coverage` fails when any eligible line is
+**100% is required.** `cargo coverage` fails when any eligible line is
 uncovered, and lists those lines. The Lint workflow runs it on every pull
 request and push to `main`, so a change needs tests for every line it adds.
 
 ## Calculate coverage
 
-With Rust, Bun and npm installed, get the tools once, then measure from the
-repository root:
+Get the tools once, then measure from the repository root:
 
 ```sh
 rustup component add llvm-tools
 cargo install --locked cargo-llvm-cov
 
-bun install --frozen-lockfile
-npm ci --prefix dev/test-coverage
-bun run coverage
+cargo coverage
 ```
 
 Allow localhost listeners: the integration tests start isolated test servers.
 Tests use temporary databases and simulated upstream responses; no running
 instance or upstream credentials are needed.
 
-The runner builds reddont with LLVM's coverage counters in `target/coverage`,
-apart from the usual build, and runs the unit tests and the whole suite on it.
-The suite runs in a temporary copy of the sources, where Istanbul instruments
-the browser scripts. Counters from the test processes and from every server
-they start are added up. Every eligible file starts with zero hits, so files
-that tests never load remain in the total.
+`cargo coverage` runs the tool in `dev/test-coverage/`. It builds reddont with
+LLVM's coverage counters in `target/coverage`, apart from the usual build, and
+runs the unit tests and the whole suite on it. The suite loads copies of the
+browser scripts that count their own lines. Counters from the tests and from
+every server they start are added up. Every eligible file starts with zero hits,
+so files that tests never load remain in the total.
 
 Reports are written to the ignored `coverage/unit/` directory:
 
@@ -44,8 +41,7 @@ Reports are written to the ignored `coverage/unit/` directory:
 | --- | --- |
 | `summary.json` | Line totals, for Rust and the browser scripts too, per-file counts, test totals, and source hash. |
 | `lcov.info` | Per-line coverage for editors and other tools. |
-| `tests.xml` | The suite's JUnit results, including skipped and failed tests. |
-| `raw/` | LLVM's report and each process's browser script counters, before the merge. |
+| `raw/` | LLVM's report, the counting copies of the browser scripts, and the lines of them that ran. |
 
 ## Metric and scope
 
@@ -53,8 +49,8 @@ Reports are written to the ignored `coverage/unit/` directory:
 line coverage (%) = 100 × total covered lines / total eligible lines
 ```
 
-An eligible line is one that LLVM, or Istanbul for a browser script, has a
-counter for. It is covered when it runs at least once, in any process. Sum the
+An eligible line is one that LLVM has a counter for, or in a browser script,
+one that a statement starts on. It is covered when it runs at least once, in any process. Sum the
 line counts across files before dividing; do not average file percentages.
 
 The badge counts lines only. At 100%, the tests run every eligible line, but not
@@ -73,20 +69,18 @@ including untested ones. These exclusions define the badge's scope:
 | `dev/` tooling and `docs/javascripts/` | Development-only code, and this documentation site's script. |
 
 Unit tests run each script in `src/public/` with stand-ins for the browser
-features it uses: the service worker, the comment loader (`comments.js`), voting
-(`votes.js`), and replying and editing in place (`replies.js`, `edits.js`). The
-last two run on a small fake DOM, `tests/test-support/fake-dom.cjs`. The separate
-Playwright harness is not part of this calculation, so its browser activity
+features it uses, in `tests/suite/tab/`: the service worker, the comment loader
+(`comments.js`), voting (`votes.js`), and replying and editing in place
+(`replies.js`, `edits.js`). The separate Playwright harness is not part of this calculation, so its browser activity
 does not contribute to the badge.
 
-`cargo llvm-cov` by itself runs only the unit tests beside the code, and
-`bun test --coverage` only sees the tests' own JavaScript. Use
-`bun run coverage` for the badge.
+`cargo llvm-cov` by itself doesn't measure the browser scripts. Use
+`cargo coverage` for the badge.
 
 ## Refresh the badge
 
 ```sh
-bun run coverage --update-badge
+cargo coverage --update-badge
 ```
 
 This reruns the calculation and updates the Shields.io badge URLs in `readme.md`
