@@ -214,7 +214,8 @@ impl Upstream {
     }
 
     pub async fn send(&self, request: Request) -> Result<Response, Error> {
-        #[cfg(feature = "test-hooks")]
+        // This module's own tests use servers of theirs.
+        #[cfg(all(feature = "test-hooks", not(test)))]
         let request = crate::test_hooks::redirect_upstream(request);
         let url = Url::parse(&request.url).map_err(|_| Error("The address is invalid".into()))?;
         let mut headers = HeaderMap::new();

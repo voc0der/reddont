@@ -25,7 +25,7 @@
         cargoLock.lockFile = ./Cargo.lock;
         nativeBuildInputs = [final.pkg-config];
         buildInputs = [final.aws-lc final.sqlite final.zstd];
-        # The tests run on Bun, with packages from npm: see package.json.
+        # CI runs the tests.
         doCheck = false;
         # The program finds these beside its bin folder.
         postInstall = ''
@@ -47,7 +47,6 @@
             pkgs.clippy
             pkgs.rustfmt
             pkgs.rust-analyzer
-            pkgs.bun
             pkgs.biome
             pkgs.typescript-language-server
           ];

@@ -28,11 +28,11 @@ jobs:
       - name: Formatting
         run: cargo fmt --all --check
 
-      # As released, then with the hooks the test suite uses.
+      # As released, then with the tests and the hooks they use.
       - name: Clippy
         run: |
-          cargo clippy --locked --all-targets -- --deny warnings
-          cargo clippy --locked --workspace --all-targets --features test-hooks -- --deny warnings
+          cargo clippy --locked -- --deny warnings
+          cargo clippy --locked --workspace --all-targets -- --deny warnings
 
   coverage:
     name: Tests and coverage
@@ -52,16 +52,12 @@ jobs:
         with:
           tool: cargo-llvm-cov
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: latest
-          no-cache: true
+      - name: Compare the copy of dash.js with its release
+        run: bash dev/vendor/dash.sh --check
 
-      - name: Install dependencies
-        run: |
-          bun install --frozen-lockfile --ignore-scripts
-          npm ci --prefix dev/test-coverage --ignore-scripts
-
-      # Runs every test, and fails below 100% line coverage.
+      # Checks the coverage tool, then runs every test with it. Fails below 100% line
+      # coverage.
       - name: Tests and coverage
-        run: bun run coverage
+        run: |
+          cargo test --locked --package coverage
+          cargo coverage

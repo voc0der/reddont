@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **If you use `REDDONT_THEME` with Docker, mount your stylesheet in
+  `/app/src/public` instead of `/home/bun/app/src/public`.** The app's folder in
+  the image is now `/app`; the old one was named after Bun, which reddont no
+  longer uses. With the old mount, pages load without your stylesheet. Your data
+  in `/data` stays where it is
+
 ## [0.3.0] - 2026-12-26
 
 **⚠️ This release is a full rewrite of the server, from JavaScript to Rust.**

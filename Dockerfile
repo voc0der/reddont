@@ -19,8 +19,9 @@ ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
 # The dependencies on their own, with an empty program, so that a change to
 # reddont's code doesn't compile them again.
 COPY Cargo.toml Cargo.lock ./
-COPY tests/bridge/Cargo.toml tests/bridge/
-RUN mkdir src tests/bridge/src && echo 'fn main() {}' >src/main.rs && touch src/lib.rs tests/bridge/src/lib.rs \
+COPY dev/test-coverage/Cargo.toml dev/test-coverage/
+RUN mkdir src dev/test-coverage/src && touch src/lib.rs \
+    && echo 'fn main() {}' | tee src/main.rs >dev/test-coverage/src/main.rs \
     && cargo auditable build --release --locked --target "$(cat /target)"
 
 COPY src src
@@ -30,9 +31,7 @@ RUN touch src/main.rs src/lib.rs \
 
 FROM debian:trixie-slim
 
-# This folder is from when reddont ran on Bun. Instances mount their stylesheets
-# into its src/public, so it stays.
-WORKDIR /home/bun/app
+WORKDIR /app
 COPY LICENSE NOTICE ./
 COPY src/public src/public
 COPY src/assets src/assets

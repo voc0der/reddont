@@ -3,8 +3,8 @@
 /// The value of a setting, if it's set. An empty value counts as set.
 pub fn var(name: &str) -> Option<String> {
     #[cfg(feature = "test-hooks")]
-    if let Some(settings) = &*overrides().read().unwrap() {
-        return settings.get(name).cloned();
+    if let Some(value) = REPLACED.with_borrow(|all| all.as_ref().map(|settings| settings.get(name).cloned())) {
+        return value;
     }
     std::env::var(name).ok()
 }
@@ -30,16 +30,16 @@ pub fn split_csv(value: &str) -> Vec<String> {
 }
 
 #[cfg(feature = "test-hooks")]
-type Overrides = std::sync::RwLock<Option<std::collections::HashMap<String, String>>>;
+type Settings = std::collections::HashMap<String, String>;
 
 #[cfg(feature = "test-hooks")]
-fn overrides() -> &'static Overrides {
-    static OVERRIDES: Overrides = std::sync::RwLock::new(None);
-    &OVERRIDES
+thread_local! {
+    static REPLACED: std::cell::RefCell<Option<Settings>> = const { std::cell::RefCell::new(None) };
 }
 
-/// Replaces the whole environment, for tests that change settings as they go.
+/// Replaces the whole environment on this thread, so that tests with settings
+/// of their own can run side by side.
 #[cfg(feature = "test-hooks")]
-pub fn replace(settings: std::collections::HashMap<String, String>) {
-    *overrides().write().unwrap() = Some(settings);
+pub fn replace(settings: Settings) {
+    REPLACED.set(Some(settings));
 }

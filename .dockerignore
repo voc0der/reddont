@@ -6,4 +6,4 @@
 !NOTICE
 !entrypoint.sh
 !src
-!tests/bridge/Cargo.toml
+!dev/test-coverage/Cargo.toml

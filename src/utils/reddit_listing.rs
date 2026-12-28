@@ -61,11 +61,7 @@ pub fn parse_feed_query(query: &Value, recent_only: bool) -> FeedQuery {
     let after = first_text(query, "after")
         .filter(|after| after.get(..3).is_some_and(|kind| kind.eq_ignore_ascii_case("t3_")))
         .filter(|after| is_base36(&after[3..].to_ascii_lowercase()));
-    let count = match (after, query.get("count")) {
-        (Some(_), Some(Value::Number(count))) => count.as_i64().unwrap_or(0),
-        (Some(_), _) => first_text(query, "count").and_then(parse_int).unwrap_or(0),
-        (None, _) => 0,
-    };
+    let count = after.and_then(|_| first_text(query, "count")).and_then(parse_int).unwrap_or(0);
     FeedQuery {
         sort: sort.into(),
         t: t.into(),

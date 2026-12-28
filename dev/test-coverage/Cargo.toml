@@ -1,0 +1,16 @@
+[package]
+name = "coverage"
+version = "0.0.0"
+edition = "2024"
+description = "Measures the lines reddont's tests cover"
+publish = false
+
+[dependencies]
+aws-lc-rs = "1"
+oxc_allocator = "0.69"
+oxc_ast = "0.69"
+oxc_ast_visit = "0.69"
+oxc_parser = "0.69"
+oxc_span = "0.69"
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }

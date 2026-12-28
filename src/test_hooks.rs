@@ -6,27 +6,30 @@ use crate::logger::Level;
 use crate::upstream::Request;
 use axum::body::Body;
 use serde_json::{Value, json};
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::time::Duration;
 
-static LOGS: Mutex<Option<Vec<Value>>> = Mutex::new(None);
+thread_local! {
+    static LOGS: RefCell<Option<Vec<Value>>> = const { RefCell::new(None) };
+    static CLOCK_OFFSET: Cell<f64> = const { Cell::new(0.0) };
+}
 
-/// Keeps log lines for take_logs() instead of printing them.
+/// Keeps this thread's log lines for take_logs() instead of printing them.
 pub fn capture_logs() {
-    LOGS.lock().unwrap().get_or_insert_default();
+    LOGS.with_borrow_mut(|logs| {
+        logs.get_or_insert_default();
+    });
+}
+
+pub fn take_logs() -> Vec<Value> {
+    LOGS.with_borrow_mut(|logs| logs.as_mut().map(std::mem::take)).unwrap_or_default()
 }
 
 /// Whether the line was kept.
 pub fn capture_log(level: Level, args: &[Value]) -> bool {
-    let mut logs = LOGS.lock().unwrap();
-    let Some(logs) = logs.as_mut() else { return false };
-    logs.push(json!({ "level": level.name(), "args": args }));
-    true
-}
-
-pub fn take_logs() -> Vec<Value> {
-    LOGS.lock().unwrap().as_mut().map(std::mem::take).unwrap_or_default()
+    let line = json!({ "level": level.name(), "args": args });
+    LOGS.with_borrow_mut(|logs| logs.as_mut().map(|logs| logs.push(line))).is_some()
 }
 
 /// Sends every request to the test's stand-in for the internet, which is told
@@ -42,21 +45,16 @@ pub fn peer(request: &axum::http::Request<Body>) -> Option<String> {
     request.headers().get("x-test-peer")?.to_str().ok().map(String::from)
 }
 
-static CLOCK_OFFSET: Mutex<f64> = Mutex::new(0.0);
-
-/// Makes it `now`, in milliseconds since 1970.
-pub fn set_clock(now: f64) {
-    let mut offset = CLOCK_OFFSET.lock().unwrap();
-    let real = jiff::Timestamp::now().as_microsecond() as f64 / 1000.0;
-    // The caller's own clock, unless it was moved on purpose.
-    *offset = if (now - real).abs() < 2000.0 { 0.0 } else { now - real };
+/// Moves this thread's clock on by some milliseconds.
+pub fn move_clock(milliseconds: f64) {
+    CLOCK_OFFSET.set(CLOCK_OFFSET.get() + milliseconds);
 }
 
 /// What the clock says when it is really `now`: always REDDONT_TEST_CLOCK's
 /// time, if that's set, as in screenshots.
 pub fn now(now: f64) -> f64 {
     let fixed = env::var("REDDONT_TEST_CLOCK").and_then(|time| time.parse().ok());
-    fixed.unwrap_or_else(|| now + *CLOCK_OFFSET.lock().unwrap())
+    fixed.unwrap_or_else(|| now + CLOCK_OFFSET.get())
 }
 
 /// "interval,rate-limited" in milliseconds.

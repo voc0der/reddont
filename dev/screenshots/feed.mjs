@@ -1,21 +1,10 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const require = createRequire(join(root, 'package.json'));
-const jwt = require('jsonwebtoken');
-const runDir = await mkdtemp(join(tmpdir(), 'reddont-feed-browser-'));
-await writeFile(join(runDir, '.feed-test'), 'Disposable browser data');
-const secret = randomBytes(32).toString('hex');
-const server = spawn('bun', ['run', '--no-env-file', join(root, 'tests/test-support/feed-server.cjs')], {
-  cwd: root, env: { PATH: process.env.PATH, REDDONT_DATA_DIR: runDir, REDDONT_PORT: '0', HTTP_BINDING: '127.0.0.1', JWT_SECRET_KEY: secret, REDDONT_DISABLE_SSL: 'true', LOG_LEVEL: 'info', RATE_LIMIT: '1000' }, stdio: ['ignore', 'pipe', 'pipe']
-});
+import { startApp } from './app.mjs';
+import { respond, users } from './fixtures/feed.mjs';
+
+const app = await startApp({ users, respond });
+const { base } = app;
 
 // Scrolls to the bottom until infinite scroll has loaded the given post. On
 // a tall screen the sentinel can stay in view after a page loads, so each
@@ -64,20 +53,12 @@ const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => `p${
 
 let browser;
 try {
-  const base = await new Promise((resolve, reject) => {
-    let log = '';
-    const timer = setTimeout(() => reject(new Error(log)), 15000);
-    const read = (chunk) => { log += chunk; const match = log.match(/HTTP server started on port (\d+)/); if (match) { clearTimeout(timer); resolve(`http://127.0.0.1:${match[1]}`); } };
-    server.stdout.on('data', read); server.stderr.on('data', read);
-    server.once('error', (error) => { clearTimeout(timer); reject(error); });
-    server.once('exit', (code) => { clearTimeout(timer); reject(new Error(`Exit ${code}: ${log}`)); });
-  });
   // Playwright's Chromium runs without the back/forward cache, as a phone
   // often does once it evicts the feed, so going back reloads the feed page.
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   for (const phone of [true, false]) {
     const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: phone, hasTouch: phone, serviceWorkers: 'block' });
-    await context.addCookies([{ name: 'auth_token', value: jwt.sign({ id: 1, username: 'reader_scroll' }, secret, { expiresIn: '1h' }), url: base }]);
+    await context.addCookies([app.session('reader_scroll')]);
     await context.route('**/*', (route) => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
     const page = await context.newPage();
     const errors = [];
@@ -210,8 +191,8 @@ try {
     console.log(`PASS ${phone ? 'phone' : 'desktop'}: back restores loaded pages and position, scrolling resumes, visits stay separate`);
     await context.close();
   }
+  assert.deepEqual(app.unexpected, [], 'Requests without a fixture');
 } finally {
   await browser?.close();
-  if (server.exitCode === null) { const exited = new Promise((resolve) => server.once('exit', resolve)); server.kill(); await exited; }
-  await rm(runDir, { recursive: true, force: true });
+  await app.stop();
 }
