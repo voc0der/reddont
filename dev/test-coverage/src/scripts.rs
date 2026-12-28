@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 pub fn counting(name: &str, source: &str) -> (String, BTreeSet<usize>) {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::cjs()).parse();
-    assert!(parsed.errors.is_empty(), "{name}: {:?}", parsed.errors);
+    assert!(parsed.diagnostics.is_empty(), "{name}: {:?}", parsed.diagnostics);
     let mut counters = Counters { name, source, inserted: Vec::new(), lines: BTreeSet::new() };
     counters.visit_program(&parsed.program);
     let Counters { mut inserted, lines, .. } = counters;
@@ -98,16 +98,13 @@ impl<'a> Visit<'a> for Counters<'_> {
         walk::walk_do_while_statement(self, statement);
     }
 
-    fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'a>) {
-        if !function.expression {
-            return walk::walk_arrow_function_expression(self, function);
+    fn visit_arrow_function_body(&mut self, body: &ArrowFunctionBody<'a>) {
+        // A body without braces is one expression.
+        if let Some(expression) = body.as_expression() {
+            let hit = self.hit(expression.span());
+            self.wrap(expression.span(), format!("({hit},"), ")");
         }
-        // Its body is one expression, which the parser keeps as a statement.
-        let expression = &function.body.statements[0];
-        let hit = self.hit(expression.span());
-        self.wrap(expression.span(), format!("({hit},"), ")");
-        self.visit_formal_parameters(&function.params);
-        walk::walk_statement(self, expression);
+        walk::walk_arrow_function_body(self, body);
     }
 }
 

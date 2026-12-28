@@ -7,10 +7,10 @@ publish = false
 
 [dependencies]
 aws-lc-rs = "1"
-oxc_allocator = "0.69"
-oxc_ast = "0.69"
-oxc_ast_visit = "0.69"
-oxc_parser = "0.69"
-oxc_span = "0.69"
+oxc_allocator = "0.164"
+oxc_ast = "0.164"
+oxc_ast_visit = "0.164"
+oxc_parser = "0.164"
+oxc_span = "0.164"
 regex = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
