@@ -15,9 +15,11 @@ request and push to `main`, so a change needs tests for every line it adds.
 
 ## Calculate coverage
 
-Get the tools once, then measure from the repository root:
+Get the tools once, then measure from the repository root. `cargo coverage`
+needs a current stable Rust, newer than the minimum for reddont itself:
 
 ```sh
+rustup update stable
 rustup component add llvm-tools
 cargo install --locked cargo-llvm-cov
 

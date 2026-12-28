@@ -51,6 +51,9 @@ binding a local port. The scripts in `src/public/` run in
 [QuickJS](https://bellard.org/quickjs/), built into the suite, on the small
 stand-ins for a page and a service worker in `tests/suite/tab/`.
 
+`cargo clippy --workspace` and [`cargo coverage`](coverage.md) need a current
+stable Rust. The rest works on 1.90.
+
 Cargo builds the tests with the `test-hooks` feature, which lets the suite stand
 in for Reddit, the sender's address and the clock. Such a build sends every
 outside request to the suite, or fails it; a release has none of this code.
