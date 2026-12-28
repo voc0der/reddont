@@ -31,9 +31,7 @@ RUN touch src/main.rs src/lib.rs \
 
 FROM debian:trixie-slim
 
-# This folder is from when reddont ran on Bun. Instances mount their stylesheets
-# into its src/public, so it stays.
-WORKDIR /home/bun/app
+WORKDIR /app
 COPY LICENSE NOTICE ./
 COPY src/public src/public
 COPY src/assets src/assets

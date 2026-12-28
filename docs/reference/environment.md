@@ -206,7 +206,7 @@ See [preferences and credentials](../usage/preferences.md#reddit-credentials).
 
 `REDDONT_THEME`
 :   Optional stylesheet name in `src/public`, without `.css`. Default: unset.
-    In the container image that folder is `/home/bun/app/src/public`: mount your
+    In the container image that folder is `/app/src/public`: mount your
     stylesheet there. Separate from each user's theme preference.
 
 `LOG_LEVEL`
