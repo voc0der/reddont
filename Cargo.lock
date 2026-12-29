@@ -478,7 +478,7 @@ dependencies = [
  "dtoa-short",
  "itoa",
  "phf 0.13.1",
- "smallvec",
+ "smallvec 1.16.7",
 ]
 
 [[package]]
@@ -899,7 +899,7 @@ dependencies = [
  "httpdate",
  "itoa",
  "pin-project-lite",
- "smallvec",
+ "smallvec 1.16.7",
  "tokio",
  "want",
 ]
@@ -921,9 +921,9 @@ dependencies = [
 
 [[package]]
 name = "hyper-util"
-version = "0.1.22"
+version = "0.1.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94af64f0498600fb68aac31ebe9a148489f3f12b989fc22072be2b82368e268a"
+checksum = "3ed6bc133d1596e01ed1c7cffec4c4e3cf6de9ff0e22bd3e805c89977614a2a7"
 dependencies = [
  "base64",
  "bytes",
@@ -1002,7 +1002,7 @@ dependencies = [
  "icu_normalizer_data",
  "icu_properties",
  "icu_provider",
- "smallvec",
+ "smallvec 1.16.7",
  "zerovec",
 ]
 
@@ -1061,7 +1061,7 @@ dependencies = [
  "icu_provider",
  "icu_segmenter_data",
  "potential_utf",
- "smallvec",
+ "smallvec 1.16.7",
  "utf8_iter",
  "zerotrie",
  "zerovec",
@@ -1080,7 +1080,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de"
 dependencies = [
  "idna_adapter",
- "smallvec",
+ "smallvec 1.16.7",
  "utf8_iter",
 ]
 
@@ -1439,9 +1439,9 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
 name = "oxc_allocator"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa26bf97e93ff526b3e5baf787d758de43d452225910e66c515cdafefad5d27e"
+checksum = "b0c3abb638a581fe19c66c681337d6ef4d30a80f5b908a3815b0977fdd961ec7"
 dependencies = [
  "allocator-api2",
  "hashbrown",
@@ -1451,9 +1451,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_ast"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8a438833ab88294d52b13a8a788a590a51a6776186853a3e75af448231a9abf"
+checksum = "8dd35bc991b592caec267f8501587a533aa93d3b252b6f289474d69cd91a5995"
 dependencies = [
  "bitflags",
  "oxc_allocator",
@@ -1469,9 +1469,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_ast_macros"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5cde0c2fce0b40d5d1c77e81886f4f784a162b336773989115675c244e083962"
+checksum = "daf95f73e105f9d8f00b6fe8dd39ff23d5a3670326359a1cdd4c9a64a16e5360"
 dependencies = [
  "phf 0.14.0",
  "proc-macro2",
@@ -1481,9 +1481,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_ast_visit"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "affa63f6d90dfc528c36a634c2811a66483a0cee17768d91b0f8fa305a97c3e2"
+checksum = "a0a36bccc1fa4f11b9fc7fdad105cae394b324b46e2b8af2b93a5e60535f7bef"
 dependencies = [
  "oxc_allocator",
  "oxc_ast",
@@ -1493,15 +1493,15 @@ dependencies = [
 
 [[package]]
 name = "oxc_data_structures"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f431fde589c912b1fd157231cec903ae93156894741b0f2d24387e33b6770652"
+checksum = "9815233f0edab6ddba9afa886eda500505f956dea06f71e028dde2730c3f34ea"
 
 [[package]]
 name = "oxc_diagnostics"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "844e08740108f4c863cf01cb8c4de5e534a44567345d7f4e13400447161b953f"
+checksum = "a6b1b7050b1d6d7c9ebdee5ffd0de2c0f84d8f4a8cac7ea058a55030c05b7ebe"
 dependencies = [
  "bytecount",
  "cow-utils",
@@ -1509,7 +1509,7 @@ dependencies = [
  "memchr",
  "oxc_span",
  "percent-encoding",
- "smallvec",
+ "smallvec 2.0.0",
  "textwrap",
  "unicode-segmentation",
  "unicode-width",
@@ -1517,9 +1517,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_ecmascript"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8fafefad3d71057bf30e327f5a362c45ec2f0e3473303240a18cc7493d1aa76f"
+checksum = "f8735e5c77e60a5b55158453af045dd25d2dc34b99d7116913029bddfce305cd"
 dependencies = [
  "itoa",
  "memchr",
@@ -1536,9 +1536,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_estree"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36b13be07edd95a655102acd0cdbf2639dd71b53befadf36910ba9524dcae2c4"
+checksum = "b23da1692d9ebed2554a901bab759dec39e60f10ec424f68b2aa733f3385c3b2"
 
 [[package]]
 name = "oxc_index"
@@ -1552,9 +1552,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_parser"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf9df7f91b037a2df6456b1b935199bda0550671b7c03e195e7ea647eed16ecd"
+checksum = "a197f0152ea474a0b918719563cc5fffb78382608580265dbde059da2fdb6a48"
 dependencies = [
  "bitflags",
  "cow-utils",
@@ -1578,9 +1578,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_regular_expression"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2115073215b871ef76c33cc555a6171f1c76b0465f1fb4f2b34591f1f5898ef4"
+checksum = "7c2029576d84359c5565c8270a56f3645a7fe6475015d8d4faa2d38bcf16a60a"
 dependencies = [
  "bitflags",
  "oxc_allocator",
@@ -1596,9 +1596,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_span"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b0be1aa2b3920b437e7d4ce93302de91f867e0b9a2f12c72c7f6d0082173599"
+checksum = "93aa8fdc923766f2f72260e700b2c8f064e37f4067a0d4823d59d247d51d6aca"
 dependencies = [
  "oxc_allocator",
  "oxc_ast_macros",
@@ -1607,9 +1607,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_str"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "35a14eae6dd92ba3ad7c756cf66abea242b8bd8114d5ca1760ada7b4737a5a38"
+checksum = "1b11dbd46cd1dc9f3ceca295e55613a2dba21f70a832ebf06752a363a9e80ff8"
 dependencies = [
  "compact_str",
  "hashbrown",
@@ -1621,12 +1621,13 @@ dependencies = [
 
 [[package]]
 name = "oxc_syntax"
-version = "0.164.0"
+version = "0.165.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82fa39da4d68a59e1ed0a613ca0a45fb5dc31e196993ee2f2531cd7c8d574670"
+checksum = "8d5fdfe9a5f9a67e92abbef17d03984d584392e193c3c2a0c8903c108d7bffda"
 dependencies = [
  "bitflags",
  "cow-utils",
+ "memchr",
  "nonmax",
  "oxc_allocator",
  "oxc_ast_macros",
@@ -1950,7 +1951,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "tokio-util",
- "tower-http 0.7.1",
+ "tower-http",
  "url",
  "webpki-roots",
 ]
@@ -1995,9 +1996,9 @@ dependencies = [
 
 [[package]]
 name = "reqwest"
-version = "0.13.5"
+version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
+checksum = "0e0653e9e1f72c9407e6ce9b60f1b71b1a8a1d73ad6ba82a8060205ac785ebe6"
 dependencies = [
  "base64",
  "bytes",
@@ -2021,7 +2022,7 @@ dependencies = [
  "tokio-rustls",
  "tokio-util",
  "tower",
- "tower-http 0.6.11",
+ "tower-http",
  "tower-service",
  "url",
  "wasm-bindgen",
@@ -2093,7 +2094,7 @@ dependencies = [
  "fallible-streaming-iterator",
  "hashlink",
  "libsqlite3-sys",
- "smallvec",
+ "smallvec 1.16.7",
 ]
 
 [[package]]
@@ -2257,7 +2258,7 @@ dependencies = [
  "precomputed-hash",
  "rustc-hash",
  "servo_arc",
- "smallvec",
+ "smallvec 1.16.7",
 ]
 
 [[package]]
@@ -2390,8 +2391,14 @@ name = "smallvec"
 version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
+
+[[package]]
+name = "smallvec"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67e30a71d94fb456138fe66a47afec4a944113e0ae911e6f58237c089ed39915"
 dependencies = [
- "serde",
+ "serde_core",
 ]
 
 [[package]]
@@ -2632,9 +2639,9 @@ dependencies = [
 
 [[package]]
 name = "tower-http"
-version = "0.6.11"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840"
+checksum = "08a05a66a4fdd61cbbe0a1d755ffe0ca6aba159dd4820936a0ff8a8278245b9c"
 dependencies = [
  "async-compression",
  "bitflags",
@@ -2644,6 +2651,7 @@ dependencies = [
  "http",
  "http-body",
  "http-body-util",
+ "percent-encoding",
  "pin-project-lite",
  "tokio",
  "tokio-util",
@@ -2651,26 +2659,6 @@ dependencies = [
  "tower-layer",
  "tower-service",
  "url",
-]
-
-[[package]]
-name = "tower-http"
-version = "0.7.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08a05a66a4fdd61cbbe0a1d755ffe0ca6aba159dd4820936a0ff8a8278245b9c"
-dependencies = [
- "async-compression",
- "bitflags",
- "bytes",
- "futures-core",
- "http",
- "http-body",
- "percent-encoding",
- "pin-project-lite",
- "tokio",
- "tokio-util",
- "tower-layer",
- "tower-service",
 ]
 
 [[package]]
