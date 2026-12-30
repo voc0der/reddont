@@ -47,8 +47,6 @@
             pkgs.clippy
             pkgs.rustfmt
             pkgs.rust-analyzer
-            pkgs.biome
-            pkgs.typescript-language-server
           ];
         };
       });
