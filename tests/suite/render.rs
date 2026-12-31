@@ -131,7 +131,7 @@ pub fn render(view: &str, locals: Value) -> String {
             found.page(&page)
         }
         "search" => page.search_page(&parse_search_query(&locals["search"])),
-        "subs" => page.subscriptions_page(),
+        "subs" => page.subscriptions_page(is_on(&locals["canSync"])),
         "media" => page.media_page(locals["url"].as_str().unwrap_or("")),
         "login" => {
             let form = SignIn {

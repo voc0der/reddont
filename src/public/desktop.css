@@ -2364,7 +2364,8 @@ form input[type="submit"],
 .add-bulk-btn,
 .bulk-actions button,
 #bulk-add-btn,
-#bulk-clear-btn {
+#bulk-clear-btn,
+#sync-add {
   min-height: 0;
   padding: 0.3rem 0.8rem;
   border: 1px solid var(--o-btn-border);
@@ -2375,7 +2376,8 @@ form input[type="submit"],
   cursor: pointer;
 }
 
-.danger-btn {
+.danger-btn,
+.bulk-actions .danger-btn {
   border-color: var(--o-leave-bg);
   background: var(--o-leave-bg);
   color: #ffffff;
@@ -2506,6 +2508,7 @@ main#content > .hero .sub-title :is(h3, h4) {
 }
 
 #bulk-add-container,
+#sync-container,
 .dashboard-fieldset {
   border: 1px solid var(--o-box-border);
   border-radius: 0.2rem;

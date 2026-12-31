@@ -460,6 +460,29 @@ impl Db {
         Ok(())
     }
 
+    /// Adds and removes subscriptions together, or changes nothing. Returns how
+    /// many were added and removed; one already there in other capital letters
+    /// isn't added again.
+    pub fn change_subscriptions(&self, user_id: i64, add: &[String], remove: &[String]) -> Result<(usize, usize)> {
+        let mut connection = self.lock();
+        let change = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let (mut added, mut removed) = (0, 0);
+        for name in remove {
+            removed += change
+                .prepare_cached("DELETE FROM subscriptions WHERE user_id = ? AND subreddit = ?")?
+                .execute(params![user_id, name])?;
+        }
+        for name in add {
+            added += change
+                .prepare_cached(
+                    "INSERT INTO subscriptions (user_id, subreddit) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM subscriptions WHERE user_id = ?1 AND subreddit = ?2 COLLATE NOCASE)",
+                )?
+                .execute(params![user_id, name])?;
+        }
+        change.commit()?;
+        Ok((added, removed))
+    }
+
     pub fn unsubscribe_all(&self, user_id: i64) -> Result<usize> {
         self.lock().execute("DELETE FROM subscriptions WHERE user_id = ?", [user_id])
     }

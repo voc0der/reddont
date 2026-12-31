@@ -540,15 +540,21 @@ fn unavailable(save: &Saved, view: &str) -> Html {
 }
 
 impl Page {
-    /// The reader's subscriptions, with the tools to change them.
-    pub fn subscriptions_page(&self) -> Html {
+    /// The reader's subscriptions, with the tools to change them. `can_sync`
+    /// says whether they saved a credential that signs in to Reddit.
+    pub fn subscriptions_page(&self, can_sync: bool) -> Html {
         let here = Here::named("subscriptions", "/subs").current("subs");
         let names = &self.subscriptions;
         let content = html! {
             div.hero {
                 div.subs-header {
                     h1 { "subscriptions" }
-                    button.add-bulk-btn type="button" onclick="toggleBulkAdd()" aria-controls="bulk-add-container" aria-expanded="false" { "Bulk add" }
+                    div.subs-actions {
+                        button.add-bulk-btn type="button" onclick="toggleBulkAdd()" aria-controls="bulk-add-container" aria-expanded="false" { "Bulk add" }
+                        @if can_sync {
+                            button #sync-btn.add-bulk-btn type="button" onclick="toggleSync()" aria-controls="sync-container" aria-expanded="false" { "Sync from Reddit" }
+                        }
+                    }
                 }
                 div #bulk-add-container style="display: none;" {
                     p.bulk-add-label { "Paste subreddit names (one per line or comma-separated):" }
@@ -559,6 +565,19 @@ impl Page {
                         button #bulk-clear-btn onclick="clearBulkAdd()" { "Clear" }
                     }
                     div #bulk-feedback {}
+                }
+                @if can_sync {
+                    div #sync-container hidden {
+                        p #sync-message role="status" {}
+                        div #sync-choices hidden {
+                            p #sync-missing.sync-names {}
+                            p #sync-extra.sync-names {}
+                            div.bulk-actions {
+                                button #sync-add type="button" onclick="applySync(false)" {}
+                                button #sync-replace.danger-btn type="button" onclick="applySync(true)" {}
+                            }
+                        }
+                    }
                 }
                 @if !names.is_empty() {
                     div.subs-controls {

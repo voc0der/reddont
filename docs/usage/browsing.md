@@ -45,6 +45,8 @@ list.
 
 - Use **Bulk add** to add several at once. Paste names separated by commas
   or newlines, review the names, and select **Add Subscriptions**.
+- Use **Sync from Reddit** to copy the list from your Reddit account. See
+  [below](#sync-from-reddit).
 - Filter the list to find a saved community.
 - Unsubscribe individually: **unsubscribe** on desktop, or **Joined** on a
   phone, which turns to **Join** so you can tap it again to undo. **Unsubscribe
@@ -52,6 +54,24 @@ list.
 
 These changes update only your reddont subscriptions. They do not subscribe
 or unsubscribe your account on Reddit.
+
+### Sync from Reddit
+
+With your own session cookie or bearer token [saved](preferences.md#reddit-credentials),
+the subscriptions page has **Sync from Reddit**. It compares your list with that
+Reddit account's and shows which communities are only on Reddit and which are
+only here. Then choose:
+
+- **Add from Reddit, keep the rest** adds what's missing and removes nothing.
+- **Match Reddit** also removes the communities that are only here.
+
+A choice that would change nothing isn't offered. If you have no subscriptions
+here yet, Reddit's are added right away.
+
+Syncing runs only when you ask, works in read-only mode, and changes nothing on
+Reddit. Profiles you follow there come along as `u_name`. A bearer token needs
+Reddit's `mysubreddits` scope. An OAuth app or a credential another user shares
+can't sync.
 
 ## Save posts and comments
 

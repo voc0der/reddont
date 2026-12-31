@@ -288,18 +288,24 @@ pub fn instance_read_only() -> bool {
     env::var("REDDONT_READ_ONLY").is_some_and(|value| env::is_true(&value))
 }
 
-/// Writes have exactly one identity. Never consult the read fallback plan or
-/// mint an app-only token. Keep cookies and bearer tokens on their own hosts.
-pub fn write_credential(user: &User) -> Option<Credential> {
-    if user.read_only || instance_read_only() {
-        return None;
-    }
+/// The credential that signs in as the user's own Reddit account. Never
+/// consult the read fallback plan or mint an app-only token. Keep cookies and
+/// bearer tokens on their own hosts.
+pub fn own_credential(user: &User) -> Option<Credential> {
     let credential = user_credential(user)?;
     let signed_in = |cookie: &String| cookie.starts_with("reddit_session=") || cookie.contains("; reddit_session=");
     if let Some(cookie) = credential.cookie.filter(signed_in) {
         return Some(Credential { authorization: None, cookie: Some(cookie) });
     }
     Some(Credential { authorization: Some(credential.authorization?), cookie: None })
+}
+
+/// Writes have exactly one identity: the user's own.
+pub fn write_credential(user: &User) -> Option<Credential> {
+    if user.read_only || instance_read_only() {
+        return None;
+    }
+    own_credential(user)
 }
 
 pub fn normalize_primary(value: Option<&str>) -> &'static str {

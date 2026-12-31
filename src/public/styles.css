@@ -969,6 +969,11 @@ select {
   margin: 0;
 }
 
+.subs-actions {
+  display: flex;
+  gap: 10px;
+}
+
 .add-bulk-btn {
   font-size: 1.2rem;
   font-weight: bold;
@@ -984,8 +989,9 @@ select {
   opacity: 0.8;
 }
 
-/* Bulk add section */
-#bulk-add-container {
+/* Bulk add and Sync from Reddit sections */
+#bulk-add-container,
+#sync-container {
   margin-bottom: 20px;
   border: 1px solid var(--bg-color-muted);
   border-radius: 4px;
@@ -1077,7 +1083,29 @@ select {
   color: var(--text-color);
 }
 
-#bulk-feedback {
+#sync-message {
+  margin: 0;
+}
+
+.sync-names {
+  max-height: 9em;
+  margin: 10px 0 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+#sync-choices .bulk-actions {
+  margin: 15px 0 0;
+}
+
+#sync-add {
+  background-color: var(--accent);
+  color: var(--bg-color);
+}
+
+#bulk-feedback,
+#sync-message.bulk-feedback-success,
+#sync-message.bulk-feedback-error {
   padding: 10px;
   border-radius: 4px;
   font-size: 0.9rem;

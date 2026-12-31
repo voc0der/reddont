@@ -103,7 +103,7 @@ function toggleBulkAdd() {
   const bulkContainer = document.getElementById('bulk-add-container');
   const open = bulkContainer.style.display === 'none';
   bulkContainer.style.display = open ? 'block' : 'none';
-  const toggle = document.querySelector('.add-bulk-btn');
+  const toggle = document.querySelector('[aria-controls="bulk-add-container"]');
   if (toggle) toggle.setAttribute('aria-expanded', String(open));
   if (open) document.getElementById('bulk-input').focus();
 }
@@ -234,6 +234,89 @@ function showBulkFeedback(message, type) {
   const feedback = document.getElementById('bulk-feedback');
   feedback.textContent = message;
   feedback.className = type === 'error' ? 'bulk-feedback-error' : 'bulk-feedback-success';
+}
+
+// How this list and Reddit's differ, while the reader chooses what to do.
+let syncDifference = null;
+
+function toggleSync() {
+  const panel = document.getElementById('sync-container');
+  panel.hidden = !panel.hidden;
+  document.getElementById('sync-btn').setAttribute('aria-expanded', String(!panel.hidden));
+  if (!panel.hidden) compareWithReddit();
+}
+
+function showSyncMessage(message, className = '') {
+  const element = document.getElementById('sync-message');
+  element.textContent = message;
+  element.className = className;
+}
+
+// The answer, or null once the reader has been told what went wrong.
+async function requestSync(changes) {
+  const button = document.getElementById('sync-btn');
+  button.disabled = true;
+  document.getElementById('sync-choices').hidden = true;
+  try {
+    const response = await fetch('/subscribe-sync', changes && {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': getCsrfToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(changes),
+    });
+    if (response.ok) return await response.json();
+    showSyncMessage(await response.text(), 'bulk-feedback-error');
+  } catch (error) {
+    console.error('Sync error:', error);
+    showSyncMessage('Could not sync. Reload the page and try again.', 'bulk-feedback-error');
+  } finally {
+    button.disabled = false;
+  }
+  return null;
+}
+
+async function compareWithReddit() {
+  showSyncMessage('Comparing with Reddit…');
+  syncDifference = await requestSync();
+  if (!syncDifference) return;
+
+  const { count, missing, extra } = syncDifference;
+  if (missing.length === 0 && extra.length === 0) {
+    showSyncMessage('Your subscriptions already match Reddit.', 'bulk-feedback-success');
+    return;
+  }
+  // With nothing here to keep or remove, there's nothing to ask.
+  if (count === 0) {
+    await applySync(false);
+    return;
+  }
+
+  // Each choice is offered only when it would change something.
+  const list = (id, label, names) => {
+    const element = document.getElementById(id);
+    element.hidden = names.length === 0;
+    element.textContent = `${label} (${names.length}): ${names.map(name => `r/${name}`).join(', ')}`;
+  };
+  list('sync-missing', 'Only on Reddit', missing);
+  list('sync-extra', 'Only here', extra);
+  const add = document.getElementById('sync-add');
+  add.hidden = missing.length === 0;
+  add.textContent = `Add ${missing.length} from Reddit${extra.length > 0 ? ', keep the rest' : ''}`;
+  const replace = document.getElementById('sync-replace');
+  replace.hidden = extra.length === 0;
+  replace.textContent = `Match Reddit: ${missing.length > 0 ? `add ${missing.length}, ` : ''}remove ${extra.length}`;
+  showSyncMessage("Your subscriptions here and on Reddit don't match.");
+  document.getElementById('sync-choices').hidden = false;
+}
+
+// Adds what's only on Reddit, and with `match` removes what's only here.
+async function applySync(match) {
+  showSyncMessage('Syncing…');
+  const result = await requestSync({ add: syncDifference.missing, remove: match ? syncDifference.extra : [] });
+  if (!result) return;
+  const removed = result.removed > 0 ? `, removed ${result.removed}` : '';
+  showSyncMessage(`Added ${result.added}${removed}.`, 'bulk-feedback-success');
+  // As after a bulk add, once there was time to read that.
+  setTimeout(() => window.location.reload(), 1500);
 }
 
 // Filter subscriptions

@@ -50,6 +50,8 @@ const MAX_PAGE_REDIRECTS: usize = 2;
 const CANONICAL_PAGES_KEPT: usize = 100;
 const WRITE_TIMEOUT: Duration = Duration::from_secs(15);
 const ACCOUNT_PAGE_TIMEOUT: Duration = Duration::from_secs(30);
+/// Of 100 subscriptions each.
+const MAX_SUBSCRIPTION_PAGES: usize = 40;
 
 /// Sent on every request to Reddit, the media proxy's included.
 pub const BROWSER_USER_AGENT: &str =
@@ -452,6 +454,25 @@ impl Geddit {
         page.items.retain(|item| kind(item) == wanted && name(item).is_some());
         page.after = page.after.filter(|after| !page.items.is_empty() && is_fullname(after, &["t1", "t3"]));
         Some(page)
+    }
+
+    /// The communities a Reddit account subscribes to, read with its own
+    /// credential: all of them or None, as what's missing may get removed here.
+    /// Old reddit serves cookies this listing's JSON (checked 2026-12-31); a
+    /// bearer token needs the mysubreddits scope.
+    pub async fn account_subscriptions(&self, credential: &Credential) -> Option<Vec<String>> {
+        let mut names = Vec::new();
+        let mut params = Params::from([("limit", "100")]);
+        for _ in 0..MAX_SUBSCRIPTION_PAGES {
+            let fetch = Fetch::writing(credential, ACCOUNT_PAGE_TIMEOUT)?;
+            let page = self.json_listing("/subreddits/mine/subscriber", &params, &fetch, "subscriptions").await?;
+            let communities = page.items.iter().map(|item| item.at("data"));
+            let subscribed = communities.filter(|community| community.at("user_is_subscriber") == true);
+            names.extend(subscribed.filter_map(|community| community.text("display_name")).map(String::from));
+            let Some(after) = page.after.filter(|after| !after.is_empty()) else { return Some(unique(names)) };
+            params.set("after", after);
+        }
+        None
     }
 
     /// The Reddit account a write credential signs in as, or None. A cookie

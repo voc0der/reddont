@@ -1,22 +1,22 @@
 {
   "metric": "Line coverage",
-  "covered": 8360,
-  "total": 8360,
+  "covered": 8430,
+  "total": 8430,
   "percent": 100.0,
   "rust": {
-    "covered": 7942,
-    "total": 7942
+    "covered": 8012,
+    "total": 8012
   },
   "browser": {
     "covered": 418,
     "total": 418
   },
   "tests": {
-    "passed": 602,
+    "passed": 610,
     "skipped": 0,
     "failed": 0
   },
-  "sourceSha256": "c6fc376eef369163917ad51d3de7e3e0664b268269b9817ab40961be606dd5b2",
+  "sourceSha256": "5706599433c3214c4d691604aa6c6e4fa8a81bafeddd4508d5eaa81359b2eadf",
   "files": {
     "src/api_auth.rs": {
       "covered": 67,
@@ -39,16 +39,16 @@
       "total": 55
     },
     "src/db.rs": {
-      "covered": 356,
-      "total": 356
+      "covered": 373,
+      "total": 373
     },
     "src/env.rs": {
       "covered": 21,
       "total": 21
     },
     "src/geddit.rs": {
-      "covered": 559,
-      "total": 559
+      "covered": 572,
+      "total": 572
     },
     "src/ip.rs": {
       "covered": 32,
@@ -99,8 +99,8 @@
       "total": 31
     },
     "src/reddit_auth.rs": {
-      "covered": 297,
-      "total": 297
+      "covered": 300,
+      "total": 300
     },
     "src/reddit_cleanup.rs": {
       "covered": 225,
@@ -123,12 +123,12 @@
       "total": 127
     },
     "src/routes/listings.rs": {
-      "covered": 141,
-      "total": 141
+      "covered": 174,
+      "total": 174
     },
     "src/routes/mod.rs": {
-      "covered": 92,
-      "total": 92
+      "covered": 94,
+      "total": 94
     },
     "src/routes/oidc.rs": {
       "covered": 85,
@@ -211,8 +211,8 @@
       "total": 105
     },
     "src/views/feed.rs": {
-      "covered": 268,
-      "total": 268
+      "covered": 270,
+      "total": 270
     },
     "src/views/format.rs": {
       "covered": 103,
