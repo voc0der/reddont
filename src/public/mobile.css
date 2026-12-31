@@ -2487,10 +2487,11 @@ hr {
   text-decoration: none;
 }
 
-/* Subscriptions page: Bulk add beside the title, a row per community with
-   its Joined toggle at the end, and Unsubscribe All below the list. */
+/* Subscriptions page: Bulk add beside the title, or below it when Sync from
+   Reddit needs the room too, a row per community with its Joined toggle at the
+   end, and Unsubscribe All below the list. */
 .subs-header {
-  flex-direction: row;
+  flex-flow: row wrap;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 16px;
@@ -2505,6 +2506,7 @@ hr {
   padding: 0 14px;
   font-size: 14px;
   line-height: 20px;
+  white-space: nowrap;
 }
 
 #subs-list .sub-title {

@@ -42,6 +42,7 @@ mod search_query;
 mod service_worker;
 mod site;
 mod startup;
+mod subscription_sync;
 mod support;
 mod tab;
 mod user_management;

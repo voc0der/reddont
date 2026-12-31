@@ -72,9 +72,10 @@ browsing. To give every user an app, set
 
 ## 5. Build your home feed
 
-Open **subs**, use **Bulk add** to add community names, or subscribe from a
-community's page. Home combines your subscriptions. With none saved, it
-falls back to the all feed.
+Open **subs** and use **Bulk add** to add community names, or **Sync from
+Reddit** to copy those of the account whose cookie you saved. You can also
+subscribe from a community's page. Home combines your subscriptions. With none
+saved, it falls back to the all feed.
 
 Open your dashboard to select a theme, turn on infinite scrolling, or adjust
 thumbnail quality. Continue with [browsing](../usage/browsing.md) and

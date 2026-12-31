@@ -56,8 +56,9 @@ See the [API reference](reference/api.md).
 
 ## Boundaries
 
-Subscriptions and saves are stored locally and do not synchronize with a
-Reddit account. Browsing and writing depend on
+Subscriptions and saves are stored locally. You can copy subscriptions from
+your Reddit account when you choose, but nothing synchronizes by itself or
+changes them on Reddit. Browsing and writing depend on
 Reddit being reachable: upstream restrictions, expired credentials, and
 rate limits can interrupt feeds or media.
 

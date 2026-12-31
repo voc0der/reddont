@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Paste a link to a Reddit post, comment or community into any search box to
   open it in reddont. Share links and `redd.it` links work too
+- **Sync from Reddit** on the subscriptions page compares your list with your
+  Reddit account's. Add what's missing and keep the rest, or match Reddit
+  exactly. It needs your own session cookie or bearer token, and only reads from
+  Reddit
 
 ### Changed
 

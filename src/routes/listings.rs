@@ -3,13 +3,13 @@
 use super::{card_or_compact, logged, refuse, single_community, unavailable};
 use crate::auth::{Session, authenticate};
 use crate::js::{Json, now_seconds, parse_int};
-use crate::reddit_auth::{Access, Way};
+use crate::reddit_auth::{Access, Way, own_credential};
 use crate::utils::is_fullname;
 use crate::utils::reddit_html::{unescape_comment, unescape_self_text};
 use crate::views::{History, Saved, SavedPage};
 use crate::web::{Halt, Outcome, Reply, Request};
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const PAGE_SIZE: usize = 25;
 
@@ -23,7 +23,8 @@ fn count(request: &Request) -> usize {
 
 pub async fn subscriptions(request: &Request) -> Outcome {
     let session = authenticate(request).await?;
-    Ok(Reply::page(session.page(request.view_query()).await?.subscriptions_page()))
+    let can_sync = own_credential(&session.user).is_some();
+    Ok(Reply::page(session.page(request.view_query()).await?.subscriptions_page(can_sync)))
 }
 
 /// The account's saves, most recent first. Pages continue after a save's row,
@@ -189,4 +190,49 @@ pub async fn subscribe_bulk(request: &Request) -> Outcome {
         }
     }
     Ok(Reply::json(&json!({ "added": added, "skipped": skipped, "failed": failed })))
+}
+
+/// How the reader's subscriptions differ from their own Reddit account's, for
+/// them to choose what happens to the difference. This only reads, so it works
+/// in read-only mode too.
+pub async fn compare_with_reddit(request: &Request) -> Outcome {
+    let session = authenticate(request).await?;
+    let Some(credential) = own_credential(&session.user) else {
+        return Err(refuse(403, "Save your own Reddit session cookie or bearer token in Preferences first."));
+    };
+    let Some(listed) = request.app.reddit.account_subscriptions(&credential).await else {
+        let message =
+            "Reddit didn't send your subscriptions. Check your credential in Preferences, or try again later.";
+        return Err(refuse(502, message));
+    };
+    let on_reddit: Vec<String> = listed.iter().filter_map(|name| single_community(name)).collect();
+    // Matching an empty list would remove everything here.
+    if on_reddit.is_empty() {
+        return Err(refuse(404, "Your Reddit account has no subscriptions to sync."));
+    }
+    let here = request.app.db.subscriptions_by_name(session.user.id)?;
+    let only_in = |names: &[String], others: &[String]| -> Vec<String> {
+        let others: HashSet<String> = others.iter().map(|name| name.to_lowercase()).collect();
+        let mut only: Vec<String> =
+            names.iter().filter(|name| !others.contains(&name.to_lowercase())).cloned().collect();
+        only.sort_by_key(|name| name.to_lowercase());
+        only
+    };
+    let difference = json!({
+        "count": here.len(), "missing": only_in(&on_reddit, &here), "extra": only_in(&here, &on_reddit),
+    });
+    Ok(Reply::json(&difference).not_stored())
+}
+
+/// Makes the changes the reader chose from that difference.
+pub async fn sync(request: &Request) -> Outcome {
+    let session = authenticate(request).await?;
+    let names = |field: &str| -> Vec<String> {
+        request.body.items(field).iter().filter_map(|name| single_community(name.as_str()?)).collect()
+    };
+    let changed = request.app.db.change_subscriptions(session.user.id, &names("add"), &names("remove"));
+    Ok(match logged(changed, "Error syncing subscriptions") {
+        Some((added, removed)) => Reply::json(&json!({ "added": added, "removed": removed })),
+        None => Reply::text(500, "Failed to sync subscriptions. Nothing was changed."),
+    })
 }
