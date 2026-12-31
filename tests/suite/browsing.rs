@@ -198,6 +198,29 @@ async fn post_search_within_a_community_lists_only_its_posts() {
 }
 
 #[tokio::test]
+async fn searching_for_a_reddit_link_opens_it_here() {
+    let site = site().await;
+    for search in ["/post-search", "/sub-search"] {
+        for (link, page) in [
+            ("https%3A%2F%2Fwww.reddit.com%2Fr%2Ftest%2Fcomments%2Fabc123%2Ftitle%2F", "/comments/abc123"),
+            ("www.reddit.com/r/test/comments/abc123/title/def456/", "/comments/abc123/comment/def456"),
+            ("https://old.reddit.com/r/test/&view=compact", "/r/test"),
+            ("https://old.reddit.com/r/test/&view=card", "/r/test?view=card"),
+            ("https://www.reddit.com/r/test/s/Shared1", "/r/test/s/Shared1"),
+        ] {
+            assert_eq!(site.get(&format!("{search}?q={link}")).by(READER).await.goes_to(), page, "{search} {link}");
+        }
+    }
+    assert!(site.web.sent().is_empty());
+
+    // Signing in comes first.
+    let signed_out = site.get("/post-search?q=https://www.reddit.com/r/test/").await;
+    assert_eq!(signed_out.redirect().0, "/login");
+    // Text that only mentions a community is searched for.
+    assert_has(site.get("/post-search?q=r/test").by(READER).await.html(), "showing 1 results");
+}
+
+#[tokio::test]
 async fn community_feeds_decode_the_sidebar_once_and_keep_reddit_links_in_reddont() {
     let site = site().await;
     let page = site.get("/r/test").by(READER).await;

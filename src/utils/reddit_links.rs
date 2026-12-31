@@ -2,6 +2,7 @@
 //! the same thing in reddont: a post, a comment thread, a community, or a
 //! share link, which /r/:subreddit/s/:shareId resolves. Reddit's own relative
 //! links (/r/x/comments/...) map the same way; every other link is untouched.
+//! A link to Reddit pasted into a search box opens the same way.
 use regex::{Captures, Regex};
 use std::sync::LazyLock;
 use url::Url;
@@ -24,7 +25,18 @@ static ANCHOR: LazyLock<Regex> = LazyLock::new(|| regex(r#"(?i)(<a\s+(?:[^>]*?\s
 /// + and /, so they are safe inside an HTML attribute.
 pub fn local_reddit_path(href: &str) -> Option<String> {
     let base = Url::parse("https://www.reddit.com").ok()?;
-    let url = base.join(&href.replace("&amp;", "&")).ok()?;
+    local_path(&base.join(&href.replace("&amp;", "&")).ok()?)
+}
+
+/// The reddont path for a link to Reddit in a search box, with or without its
+/// https://. Anything else there, such as "r/test", is text to search for.
+pub fn pasted_reddit_path(text: &str) -> Option<String> {
+    let link = text.trim();
+    let url = if link.contains("://") { Url::parse(link) } else { Url::parse(&format!("https://{link}")) };
+    local_path(&url.ok()?)
+}
+
+fn local_path(url: &Url) -> Option<String> {
     if !matches!(url.scheme(), "https" | "http") {
         return None;
     }

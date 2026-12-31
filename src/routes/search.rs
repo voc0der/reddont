@@ -3,6 +3,7 @@ use super::card_or_compact;
 use crate::auth::authenticate;
 use crate::params::Params;
 use crate::utils::reddit_html::unescape_self_text;
+use crate::utils::reddit_links::pasted_reddit_path;
 use crate::utils::reddit_search::{parse_search_query, search_request_options};
 use crate::views::{PostSearch, ViewQuery};
 use crate::web::{Outcome, Reply, Request};
@@ -16,6 +17,14 @@ fn found(count: Option<usize>) -> String {
     }
 }
 
+/// Sends a search for a link to Reddit to the same post, comment or community
+/// here.
+fn open_link(request: &Request, query: &str) -> Option<Reply> {
+    let path = pasted_reddit_path(query)?;
+    let view = if request.param("view") == Some("card") { "?view=card" } else { "" };
+    Some(Reply::redirect(&format!("{path}{view}")))
+}
+
 pub async fn page(request: &Request) -> Outcome {
     let session = authenticate(request).await?;
     let page = session.page(request.view_query()).await?;
@@ -27,6 +36,9 @@ pub async fn communities(request: &Request) -> Outcome {
     let Some(query) = request.param("q") else {
         return Ok(Reply::page(session.page(ViewQuery::default()).await?.community_search_page("", None)));
     };
+    if let Some(reply) = open_link(request, query) {
+        return Ok(reply);
+    }
     let results = request.app.reddit.search_subreddits(query, &Params::new(), &session.access()?).await;
     let message = found(results.as_ref().map(|results| results.items.len()));
     let items = results.map(|results| results.items).unwrap_or_default();
@@ -37,6 +49,9 @@ pub async fn communities(request: &Request) -> Outcome {
 pub async fn posts(request: &Request) -> Outcome {
     let session = authenticate(request).await?;
     let search = parse_search_query(&request.query);
+    if let Some(reply) = open_link(request, &search.q) {
+        return Ok(reply);
+    }
     let view = ViewQuery { view: card_or_compact(request).view, ..request.view_query() };
     if search.q.is_empty() {
         let empty = PostSearch {

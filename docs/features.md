@@ -11,6 +11,7 @@ a Reddit account is optional.
 - Compact listings, or card view with every post's media opened in place.
 - Home feed built from your subscriptions, with shortcuts to popular and all.
 - Subreddit and post search, sorting, and pagination.
+- [Reddit links open in reddont](usage/browsing.md#search-and-paging) when pasted into a search box.
 - Optional infinite scrolling.
 - Optional saved posts and comments, kept in your reddont account.
 - Inline text, image, gallery, and video previews, including crossposts.
