@@ -1,22 +1,22 @@
 {
   "metric": "Line coverage",
-  "covered": 8342,
-  "total": 8342,
+  "covered": 8360,
+  "total": 8360,
   "percent": 100.0,
   "rust": {
-    "covered": 7924,
-    "total": 7924
+    "covered": 7942,
+    "total": 7942
   },
   "browser": {
     "covered": 418,
     "total": 418
   },
   "tests": {
-    "passed": 599,
+    "passed": 602,
     "skipped": 0,
     "failed": 0
   },
-  "sourceSha256": "9ac1ca8be2e891e52a89711cbc62411da261f5c0369b24fa433c3d77efe058f2",
+  "sourceSha256": "c6fc376eef369163917ad51d3de7e3e0664b268269b9817ab40961be606dd5b2",
   "files": {
     "src/api_auth.rs": {
       "covered": 67,
@@ -139,8 +139,8 @@
       "total": 251
     },
     "src/routes/search.rs": {
-      "covered": 65,
-      "total": 65
+      "covered": 76,
+      "total": 76
     },
     "src/routes/sign_in.rs": {
       "covered": 122,
@@ -179,8 +179,8 @@
       "total": 29
     },
     "src/utils/reddit_links.rs": {
-      "covered": 40,
-      "total": 40
+      "covered": 47,
+      "total": 47
     },
     "src/utils/reddit_listing.rs": {
       "covered": 115,

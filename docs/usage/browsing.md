@@ -140,6 +140,10 @@ Results list matching subreddits above the posts, each with a join button and
 a link to search within it. The **sorted by** and **links from** menus above
 the posts change the sort or time range of the current search.
 
+To open a Reddit page in reddont, paste its link into any search box. This
+works for posts, comments, communities, share links, and `redd.it` links, with
+or without `https://`. Other links are searched for as text.
+
 Feeds normally offer pagination;
 the dashboard's **Never Ending Reddit** preference loads more posts and
 comments while you scroll instead.

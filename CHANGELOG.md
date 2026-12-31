@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Paste a link to a Reddit post, comment or community into any search box to
+  open it in reddont. Share links and `redd.it` links work too
+
 ### Changed
 
 - **If you use `REDDONT_THEME` with Docker, mount your stylesheet in

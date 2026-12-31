@@ -1,4 +1,4 @@
-use reddont::utils::reddit_links::{local_reddit_path, localize_reddit_links};
+use reddont::utils::reddit_links::{local_reddit_path, localize_reddit_links, pasted_reddit_path};
 
 #[test]
 fn maps_posts_and_comments_on_any_reddit_host_to_reddonts_routes() {
@@ -48,6 +48,40 @@ fn leaves_other_links_alone() {
         "https://[reddit.com/r/test",
     ] {
         assert_eq!(local_reddit_path(href), None, "{href}");
+    }
+}
+
+#[test]
+fn maps_a_pasted_link_with_or_without_its_scheme() {
+    for (text, path) in [
+        ("https://www.reddit.com/r/test/comments/abc123/title/?tl=de", "/comments/abc123"),
+        (" http://old.reddit.com/r/test/comments/abc123/title/def456/\n", "/comments/abc123/comment/def456"),
+        ("www.reddit.com/r/test/comments/abc123/title/", "/comments/abc123"),
+        ("reddit.com/r/test", "/r/test"),
+        ("redd.it/abc123", "/comments/abc123"),
+        ("https://www.reddit.com/r/test/s/ktsZE4emLw", "/r/test/s/ktsZE4emLw"),
+    ] {
+        assert_eq!(pasted_reddit_path(text).as_deref(), Some(path), "{text}");
+    }
+}
+
+#[test]
+fn leaves_other_text_to_search_for() {
+    for text in [
+        "",
+        "gpu",
+        "best gpu for r/test",
+        "r/test",
+        "/r/test",
+        "/r/test/comments/abc123/title/",
+        "site:reddit.com/r/test",
+        "reddit.com",
+        "why does https://www.reddit.com/r/test/comments/abc123/title/ say so",
+        "https://www.reddit.com/user/someone",
+        "https://example.com/r/test/comments/abc123/",
+        "ftp://www.reddit.com/r/test",
+    ] {
+        assert_eq!(pasted_reddit_path(text), None, "{text}");
     }
 }
 
