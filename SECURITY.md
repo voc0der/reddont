@@ -32,7 +32,7 @@ Please be respectful to maintainers and disclose AI assistance.
 
 ## Supported Versions
 
-Recommended: Use the `latest` tag on Docker or download the [latest release here](https://github.com/voc0der/reddont/releases/latest).
+Recommended: Use the `latest` tag on Docker, which is the [latest release](https://github.com/voc0der/reddont/releases/latest).
 
 Use the `nightly` Docker tag only if you want changes before the next release and accept the additional risk.
 
